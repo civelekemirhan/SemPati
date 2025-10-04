@@ -1,7 +1,5 @@
 package com.wexec.sempati.core.common
 
-import com.wexec.sempati.core.common.data.BaseError
-
 sealed class Outcome {
     object Idle : Outcome()
     object Loading : Outcome()

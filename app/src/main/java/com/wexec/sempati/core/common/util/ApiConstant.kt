@@ -1,4 +1,4 @@
-package com.wexec.sempati.core.common.api
+package com.wexec.sempati.core.common.util
 
 object ApiConstant {
 

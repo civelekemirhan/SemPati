@@ -2,6 +2,7 @@ package com.wexec.sempati.core.common.api
 
 import com.wexec.sempati.core.common.data.ApiResponse
 import com.wexec.sempati.core.common.model.User
+import com.wexec.sempati.core.common.util.ApiConstant
 import retrofit2.http.POST
 
 interface AuthApiService {

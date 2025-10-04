@@ -1,14 +1,10 @@
 package com.wexec.sempati.feature.auth.register
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.wexec.sempati.core.common.CoreViewModel
 import com.wexec.sempati.core.common.Outcome
-import com.wexec.sempati.core.common.data.BaseError
 import com.wexec.sempati.core.common.data.BaseResponse
 import com.wexec.sempati.feature.auth.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
