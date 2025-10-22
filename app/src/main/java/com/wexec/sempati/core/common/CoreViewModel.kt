@@ -14,30 +14,33 @@ abstract class CoreViewModel<STATE, INTENT>(
     private val _uiDataState = MutableStateFlow(initialState)
     val uiDataState: StateFlow<STATE> = _uiDataState.asStateFlow()
 
-    private val _uiOutcome = MutableStateFlow<Outcome>(Outcome.Idle)
-    val uiOutcome: StateFlow<Outcome> = _uiOutcome.asStateFlow()
+    private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
+    val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     protected fun updateState(update: STATE.() -> STATE) {
-        _uiDataState.value = _uiDataState.value.update()
-    }
-
-    protected fun updateOutcome(outcome: Outcome) {
-        _uiOutcome.value = outcome
-    }
-
-    fun onIntent(intent: INTENT) {
         viewModelScope.launch {
-            handleIntent(intent)
+            _uiDataState.value = _uiDataState.value.update()
+        }
+    }
+
+    protected fun updateUiState(uiState: UiState) {
+        viewModelScope.launch {
+            _uiState.value = uiState
         }
     }
 
     fun errorHandling(error: BaseError) {
-        val outcome = when(error) {
-            is BaseError.UndefinedError -> Outcome.Error(message = error.message)
-            else -> Outcome.Error(code = error.code ?: -1, message = error.message)
+        val uiState = when (error) {
+            is BaseError.UndefinedError -> UiState.Error(message = error.message)
+            else -> UiState.Error(code = error.code ?: -1, message = error.message)
         }
-        updateOutcome(outcome)
+        updateUiState(uiState)
+        // setIdle()
     }
 
     protected abstract suspend fun handleIntent(intent: INTENT)
+
+//    private fun setIdle(){
+//        updateUiState(UiState.Idle)
+//    }
 }

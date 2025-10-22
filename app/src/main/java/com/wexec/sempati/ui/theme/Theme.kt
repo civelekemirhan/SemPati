@@ -49,7 +49,6 @@ fun SempatiTheme(
         else -> LightColorScheme
     }
 
-    // Responsive dimensions ekle
     val dimensions = getDimensions()
 
     CompositionLocalProvider(LocalDimensions provides dimensions) {
@@ -61,7 +60,6 @@ fun SempatiTheme(
     }
 }
 
-// Extension property
 val MaterialTheme.dimensions: Dimensions
     @Composable
     @ReadOnlyComposable

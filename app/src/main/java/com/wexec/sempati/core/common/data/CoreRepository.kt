@@ -7,7 +7,7 @@ abstract class CoreRepository {
         return try {
             call().toBaseResponse()
         } catch (e: Exception) {
-            BaseResponse.Error(BaseError.UndefinedError(e.message ?: "Unknown Error"))
+            BaseResponse.Error(BaseError.UndefinedError(e.message ?: "Unknown Error", 0))
         }
     }
 }

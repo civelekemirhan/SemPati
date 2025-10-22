@@ -1,4 +1,3 @@
-// ui/theme/Dimensions.kt
 package com.wexec.sempati.ui.theme
 
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ data class Dimensions(
     val iconSize: Dp
 )
 
-// Küçük ekranlar (< 360dp)
 val CompactDimensions = Dimensions(
     paddingSmall = 8.dp,
     paddingMedium = 12.dp,
@@ -47,7 +45,6 @@ val CompactDimensions = Dimensions(
     iconSize = 20.dp
 )
 
-// Normal ekranlar (360-600dp)
 val MediumDimensions = Dimensions(
     paddingSmall = 12.dp,
     paddingMedium = 16.dp,
@@ -66,7 +63,6 @@ val MediumDimensions = Dimensions(
     iconSize = 24.dp
 )
 
-// Tablet (>= 600dp)
 val ExpandedDimensions = Dimensions(
     paddingSmall = 16.dp,
     paddingMedium = 20.dp,
