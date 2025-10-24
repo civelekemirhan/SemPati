@@ -6,6 +6,9 @@ object NavigationConstant {
 
     const val SPLASH_GRAPH_ROUTE = "splash"
     const val SPLASH_SCREEN = "splash_screen"
+    const val ONBOARDING_GRAPH_ROUTE = "onboarding"
+    const val ONBOARDING_SCREEN = "onboarding_screen"
+
 
     const val AUTH_GRAPH_ROUTE = "auth"
     const val LOGIN_SCREEN = "login_screen"
