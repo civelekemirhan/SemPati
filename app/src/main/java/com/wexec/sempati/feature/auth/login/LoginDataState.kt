@@ -1,6 +1,7 @@
 package com.wexec.sempati.feature.auth.login
 
 data class LoginDataState (
-    val username: String = "",
+    val userMail: String = "",
     val password: String = "",
+    val rememberMe: Boolean = false
 )

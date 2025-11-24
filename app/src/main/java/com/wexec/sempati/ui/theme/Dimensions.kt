@@ -1,5 +1,6 @@
 package com.wexec.sempati.ui.theme
 
+import android.annotation.SuppressLint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -22,6 +23,7 @@ data class Dimensions(
     val fontSizeMedium: TextUnit,
     val fontSizeLarge: TextUnit,
     val fontSizeExtraLarge: TextUnit,
+    val fontSizeExtraExtraLarge: TextUnit,
 
     val cornerRadius: Dp,
     val iconSize: Dp
@@ -40,6 +42,7 @@ val CompactDimensions = Dimensions(
     fontSizeMedium = 14.sp,
     fontSizeLarge = 16.sp,
     fontSizeExtraLarge = 20.sp,
+    fontSizeExtraExtraLarge = 30.sp,
 
     cornerRadius = 8.dp,
     iconSize = 20.dp
@@ -58,6 +61,7 @@ val MediumDimensions = Dimensions(
     fontSizeMedium = 16.sp,
     fontSizeLarge = 18.sp,
     fontSizeExtraLarge = 24.sp,
+    fontSizeExtraExtraLarge = 32.sp,
 
     cornerRadius = 10.dp,
     iconSize = 24.dp
@@ -76,11 +80,13 @@ val ExpandedDimensions = Dimensions(
     fontSizeMedium = 18.sp,
     fontSizeLarge = 22.sp,
     fontSizeExtraLarge = 28.sp,
+    fontSizeExtraExtraLarge = 36.sp,
 
     cornerRadius = 12.dp,
     iconSize = 28.dp
 )
 
+@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 @ReadOnlyComposable
 fun getDimensions(): Dimensions {

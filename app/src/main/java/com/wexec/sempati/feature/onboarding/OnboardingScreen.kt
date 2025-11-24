@@ -9,11 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
-import com.wexec.sempati.navigation.Screen
 
 @Composable
-fun OnboardingScreen(navController: NavHostController) {
+fun OnboardingScreen(onNavigate: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -24,7 +22,7 @@ fun OnboardingScreen(navController: NavHostController) {
             Text(text = " Hoş Geldin! Bu Onboarding Ekranı")
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = {
-                navController.navigate(Screen.Home.route)
+                onNavigate()
             }) {
                 Text("Devam Et")
             }

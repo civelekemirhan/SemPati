@@ -15,3 +15,19 @@ val Pink40 = Color(0xFF7D5260)
 val ColorScheme.colorTextField: Color
  @Composable
  get() = Color(0xFFCCCCCC)
+
+val ColorScheme.colorBackgroundWelcome: Color
+ @Composable
+ get() = Color(0xFFFED795)
+
+val ColorScheme.colorBackgroundAuthBtn: Color
+ @Composable
+ get() = Color(0xFF2D384C)
+
+val ColorScheme.colorOrange: Color
+ @Composable
+ get() = Color(0xFFFF7029)
+
+val ColorScheme.colorGrayTone: Color
+ @Composable
+ get() = Color(0xFFA3A3A3)
