@@ -1,27 +1,26 @@
 package com.wexec.sempati.feature.splash.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
-import androidx.navigation.navigation
 import com.wexec.sempati.feature.splash.SplashScreen
-import com.wexec.sempati.navigation.Screen
-import com.wexec.sempati.navigation.util.NavigationConstant.SPLASH_GRAPH_ROUTE
-import com.wexec.sempati.navigation.util.NavigationConstant.SPLASH_SCREEN
+import com.wexec.sempati.navigation.util.AppRoute
 
-fun NavGraphBuilder.splashNavGraph(navController: NavHostController) {
 
-    navigation(
-        route = SPLASH_GRAPH_ROUTE,
-        startDestination = SPLASH_SCREEN
+fun NavGraphBuilder.splashScreen(
+    onNavigate: () -> Unit,
+) {
+
+    composable<AppRoute.SplashRoute>(
+        enterTransition = { fadeIn(animationSpec = tween(1000)) },
+        exitTransition = { fadeOut(animationSpec = tween(1000)) },
     ) {
-        composable(route = SPLASH_SCREEN) {
-            SplashScreen() {
-
-                navController.navigate(Screen.Onboarding.route) {
-                    popUpTo(SPLASH_SCREEN) { inclusive = true }
-                }
-            }
-        }
+        SplashScreen(
+            onNavigate = {
+                onNavigate()
+            },
+        )
     }
 }

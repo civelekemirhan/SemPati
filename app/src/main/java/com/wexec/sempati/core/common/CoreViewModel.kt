@@ -23,24 +23,26 @@ abstract class CoreViewModel<STATE, INTENT>(
         }
     }
 
-    protected fun updateUiState(uiState: UiState) {
+    protected suspend fun updateUiState(uiState: UiState) {
         viewModelScope.launch {
             _uiState.value = uiState
         }
     }
 
-    fun errorHandling(error: BaseError) {
+    fun onIntent(intent: INTENT) {
+        viewModelScope.launch {
+            handleIntent(intent)
+        }
+    }
+
+
+    suspend fun errorHandling(error: BaseError) {
         val uiState = when (error) {
             is BaseError.UndefinedError -> UiState.Error(message = error.message)
             else -> UiState.Error(code = error.code ?: -1, message = error.message)
         }
         updateUiState(uiState)
-        // setIdle()
     }
 
     protected abstract suspend fun handleIntent(intent: INTENT)
-
-//    private fun setIdle(){
-//        updateUiState(UiState.Idle)
-//    }
 }

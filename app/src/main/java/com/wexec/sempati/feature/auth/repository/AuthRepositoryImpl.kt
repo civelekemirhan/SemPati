@@ -22,10 +22,11 @@ class AuthRepositoryImpl @Inject constructor(private val authApiService: AuthApi
         username: String,
         password: String,
         confirmPassword: String,
-        email: String
+        email: String,
+        phoneNumber: String
     ): BaseResponse<User> {
         return safeApiCall {
-            authApiService.register(User(username, password, confirmPassword, email))
+            authApiService.register(User(username, password, confirmPassword, email, phoneNumber))
         }
     }
 
