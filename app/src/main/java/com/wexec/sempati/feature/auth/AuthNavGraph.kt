@@ -1,52 +1,44 @@
 package com.wexec.sempati.feature.auth
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import com.wexec.sempati.feature.auth.login.LoginScreen
 import com.wexec.sempati.feature.auth.register.RegisterScreen
-import com.wexec.sempati.navigation.util.AppRoute
 
 fun NavController.navigateToLoginScreen(navOptions: NavOptions? = null) {
-    navigate(AppRoute.LoginRoute, navOptions)
+    navigate("login", navOptions) // Direkt string
 }
 
-fun NavGraphBuilder.authNavigation(
-    navController: NavController,
-) {
-    composable<AppRoute.LoginRoute>(
+fun NavGraphBuilder.authNavigation(navController: NavController) {
+
+    composable("login",
         enterTransition = { fadeIn(animationSpec = tween(1000)) },
-        exitTransition = { fadeOut(animationSpec = tween(1000)) },
+        exitTransition = { fadeOut(animationSpec = tween(1000)) }
     ) {
         LoginScreen(
-            onLoginClick = {
-
-            },
-            onNavigateToRegister = {
-                navController.navigate(AppRoute.RegisterRoute)
-            },
-            onNavigateToForgotPassword = {
-                navController.navigate(AppRoute.ForgotPasswordRoute)
-            }
+            onLoginClick = { /* Login işlemi */ },
+            onNavigateToRegister = { navController.navigate("register") },
+            onNavigateToForgotPassword = { navController.navigate("forgot_password") }
         )
     }
 
-    composable<AppRoute.RegisterRoute> {
+    composable("register") {
         RegisterScreen(
-            onBack = { },
-            onRegister = {}
+            onBack = { /* Geri */ },
+            onRegister = { /* Register */ }
         )
     }
 
-    composable<AppRoute.ForgotPasswordRoute> {
-
-    }
-    composable<AppRoute.VerificationRoute> {
-
+    composable("forgot_password") {
+        // Forgot password ekranı
     }
 
+    composable("verification") {
+        // Verification ekranı
+    }
 }

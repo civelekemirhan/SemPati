@@ -6,46 +6,40 @@ import androidx.navigation.NavOptions
 import androidx.navigation.compose.NavHost
 import com.wexec.sempati.feature.auth.authNavigation
 import com.wexec.sempati.feature.auth.navigateToLoginScreen
-import com.wexec.sempati.feature.onboarding.navigation.navigateToOnboardingScreen
-import com.wexec.sempati.feature.onboarding.navigation.onBoardingScreen
+import com.wexec.sempati.feature.onboarding.navigateToOnboarding
+import com.wexec.sempati.feature.onboarding.onboardingNavGraph
 import com.wexec.sempati.feature.splash.navigation.splashScreen
-import com.wexec.sempati.navigation.util.AppRoute
-
 
 @Composable
 fun SetupNavGraph(navController: NavHostController, isOnboardingCompleted: Boolean = false) {
     NavHost(
         navController = navController,
-        startDestination = AppRoute.SplashRoute,
-    ){
+        startDestination = "splash",  // Direkt string
+    ) {
         splashScreen(onNavigate = {
             if (isOnboardingCompleted) {
                 navController.navigateToLoginScreen(
                     navOptions = NavOptions.Builder()
-                        .setPopUpTo(AppRoute.SplashRoute, inclusive = true)
+                        .setPopUpTo("splash", inclusive = true)
                         .build()
                 )
             } else {
-                navController.navigateToOnboardingScreen(
+                navController.navigateToOnboarding(
                     navOptions = NavOptions.Builder()
-                        .setPopUpTo(AppRoute.SplashRoute, inclusive = true)
+                        .setPopUpTo("splash", inclusive = true)
                         .build()
                 )
             }
         })
 
-        onBoardingScreen(
-            onNavigate = {
-                navController.navigateToLoginScreen(
-                    navOptions = NavOptions.Builder()
-                        .setPopUpTo(AppRoute.OnboardingRoute, inclusive = true)
-                        .build()
-                )
-            }
-        )
+        onboardingNavGraph(onNavigateToLogin = {
+            navController.navigateToLoginScreen(
+                navOptions = NavOptions.Builder()
+                    .setPopUpTo("onboarding", inclusive = true)
+                    .build()
+            )
+        })
 
         authNavigation(navController)
-
-
     }
 }

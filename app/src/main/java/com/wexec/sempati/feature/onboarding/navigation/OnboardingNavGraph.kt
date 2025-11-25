@@ -1,29 +1,15 @@
-package com.wexec.sempati.feature.onboarding.navigation
+package com.wexec.sempati.feature.onboarding
 
-
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
-import com.wexec.sempati.feature.onboarding.OnboardingScreen
-import com.wexec.sempati.navigation.util.AppRoute
 
-fun NavController.navigateToOnboardingScreen(navOptions: NavOptions? = null) {
-    navigate(AppRoute.OnboardingRoute, navOptions)
+fun NavController.navigateToOnboarding(navOptions: androidx.navigation.NavOptions? = null) {
+    navigate("onboarding", navOptions)
 }
 
-fun NavGraphBuilder.onBoardingScreen(
-    onNavigate: () -> Unit,
-) {
-    composable<AppRoute.OnboardingRoute>(
-        enterTransition = { fadeIn(animationSpec = tween(1000)) },
-        exitTransition = { fadeOut(animationSpec = tween(1000)) },
-    ) {
-        OnboardingScreen(onNavigate = {
-            onNavigate()
-        })
+fun NavGraphBuilder.onboardingNavGraph(onNavigateToLogin: () -> Unit) {
+    composable(route = "onboarding") {
+        OnboardingScreen(onNavigate = onNavigateToLogin)
     }
 }
