@@ -1,5 +1,4 @@
 import java.util.Properties
-import java.io.File // 'File' için import eklendi
 
 plugins {
     alias(libs.plugins.android.application)
@@ -60,15 +59,7 @@ android {
     }
 }
 
-// -----------------------------------------------------
-// DÜZELTME: Değişken tanımı dependencies bloğunun dışına taşındı ve 'val' kullanıldı
-// -----------------------------------------------------
-val accompanist_version = "0.34.0" // Pager versiyonu
-
 dependencies {
-    // Accompanist Pager Kütüphaneleri (Onboarding için gerekli)
-    implementation("com.google.accompanist:accompanist-pager:$accompanist_version")
-    implementation("com.google.accompanist:accompanist-pager-indicators:$accompanist_version")
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
