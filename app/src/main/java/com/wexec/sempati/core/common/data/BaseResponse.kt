@@ -9,12 +9,12 @@ fun <T> ApiResponse<T>.toBaseResponse(): BaseResponse<T> {
         status == StatusCodeConstant.SUCCESS_CODE && payload != null -> {
             BaseResponse.Success(payload)
         }
-        payload == null -> {
-            BaseResponse.Error(BaseError.UndefinedError("Payload is null"))
+        status == StatusCodeConstant.SUCCESS_CODE && payload == null -> {
+            BaseResponse.Error(BaseError.UndefinedError("Payload is null", status))
         }
         else -> {
-            val errorMessage = error?.message ?: getDefaultErrorMessage(status)
-            BaseResponse.Error(mapStatusCodeToError(status, errorMessage))
+            val errorMessage = error?.message ?: getDefaultErrorMessage(error?.code ?: -1)
+            BaseResponse.Error(mapStatusCodeToError(error?.code ?: -1, errorMessage))
         }
     }
 }
@@ -43,6 +43,6 @@ private fun mapStatusCodeToError(status: Int, message: String): BaseError {
         StatusCodeConstant.BAD_GATEWAY_CODE -> BaseError.BadGatewayError(status, message)
         StatusCodeConstant.SERVICE_UNAVAILABLE_CODE -> BaseError.ServiceUnavailableError(status, message)
         StatusCodeConstant.GATEWAY_TIMEOUT_CODE -> BaseError.GatewayTimeoutError(status, message)
-        else -> BaseError.UndefinedError(message)
+        else -> BaseError.UndefinedError(message, status)
     }
 }

@@ -1,32 +1,144 @@
 package com.wexec.sempati.feature.onboarding
 
-
-
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
-import com.wexec.sempati.navigation.Screen
+import androidx.compose.ui.unit.sp
+import com.wexec.sempati.R
+import kotlinx.coroutines.launch
+
 
 @Composable
-fun OnboardingScreen(navController: NavHostController) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = " Hoş Geldin! Bu Onboarding Ekranı")
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = {
-                navController.navigate(Screen.Home.route)
-            }) {
-                Text("Devam Et")
+fun OnboardingScreen(onNavigate: () -> Unit) {
+    val pagerState = rememberPagerState{onboardingData.size }
+    val scope = rememberCoroutineScope()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize()
+        ) { page ->
+            OnboardingPage(onboardingData[page])
+        }
+
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 24.dp, vertical = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+
+
+            Column(horizontalAlignment = Alignment.Start) {
+
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    onboardingData.forEachIndexed { index, _ ->
+                        Box(
+                            modifier = Modifier
+                                .size(if (pagerState.currentPage == index) 12.dp else 8.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (pagerState.currentPage == index) Color.White
+                                    else Color.White.copy(alpha = 0.5f)
+                                )
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+
+                if (pagerState.currentPage != onboardingData.lastIndex) {
+                    TextButton(onClick = onNavigate) {
+                        Text(
+                            text = "Skip",
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 16.sp
+                        )
+                    }
+                }
+            }
+
+            Box(contentAlignment = Alignment.Center) {
+                val progress = (pagerState.currentPage + 1f) / onboardingData.size.toFloat()
+
+
+                Canvas(modifier = Modifier.size(60.dp)) {
+                    drawArc(
+                        color = Color.White.copy(alpha = 0.3f),
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = 6f,
+                            cap = StrokeCap.Round
+                        )
+                    )
+                    drawArc(
+                        color = Color.White,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress,
+                        useCenter = false,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = 6f,
+                            cap = StrokeCap.Round
+                        )
+                    )
+                }
+
+
+                IconButton(
+                    onClick = {
+                        if (pagerState.currentPage == onboardingData.lastIndex) onNavigate()
+                        else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                    },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.9f))
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            id = if (pagerState.currentPage == onboardingData.lastIndex)
+                                R.drawable.ic_check
+                            else
+                                R.drawable.outline_arrow_forward_ios_24
+                        ),
+                        contentDescription = "Next",
+                        tint = Color.Black
+                    )
+                }
             }
         }
     }

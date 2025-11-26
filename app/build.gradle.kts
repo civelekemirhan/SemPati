@@ -84,7 +84,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 
-    implementation("androidx.hilt:hilt-navigation-compose:1.0.0-alpha02")
+    implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 
 
     implementation("com.google.dagger:hilt-android:2.52")
@@ -103,7 +103,6 @@ dependencies {
     implementation("com.google.accompanist:accompanist-systemuicontroller:0.27.0")
 
     implementation("androidx.compose.material3:material3:1.3.0")
-
     implementation("androidx.room:room-runtime:2.8.0")
 
 
