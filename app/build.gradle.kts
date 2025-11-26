@@ -19,11 +19,12 @@ android {
     val localProps = Properties()
     val localPropertiesFile = File(rootProject.rootDir, "local.properties")
     if (localPropertiesFile.exists() && localPropertiesFile.isFile) {
-        localPropertiesFile.inputStream().use {
-            localProps.load(it)
-        }
+        localPropertiesFile.inputStream().use { localProps.load(it) }
     }
-    val baseUrl: String = localProps.getProperty("BASE_URL", "https://fallback-url.com/")
+
+    // İkisini de oku (Fallback değerlerini boş bırakmamaya çalış)
+    val prodUrl: String = localProps.getProperty("BASE_URL", "https://api.prod.com/")
+    val localUrl: String = localProps.getProperty("LOCAL_URL", "http://10.0.2.2:8080/")
 
     defaultConfig {
         applicationId = "com.wexec.sempati"
@@ -34,13 +35,17 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-
-        buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "BASE_URL", "\"$localUrl\"")
+        }
         release {
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
+            buildConfigField("String", "BASE_URL", "\"$prodUrl\"")
+
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

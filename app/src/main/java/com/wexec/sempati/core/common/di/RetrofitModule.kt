@@ -23,6 +23,7 @@ object RetrofitModule {
     @Singleton
     fun provideOkHttpClient(@ApplicationContext context: Context): OkHttpClient {
         return OkHttpClient.Builder()
+            .addInterceptor(ErrorHandlingInterceptor())
             .addInterceptor(ChuckerInterceptor(context))
             .addInterceptor(HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.BODY

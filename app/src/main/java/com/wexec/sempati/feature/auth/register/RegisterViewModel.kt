@@ -2,8 +2,8 @@ package com.wexec.sempati.feature.auth.register
 
 import androidx.lifecycle.viewModelScope
 import com.wexec.sempati.core.common.CoreViewModel
-import com.wexec.sempati.core.common.UiState
-import com.wexec.sempati.core.common.UiState.*
+import com.wexec.sempati.core.common.UiState.Loading
+import com.wexec.sempati.core.common.UiState.Success
 import com.wexec.sempati.core.common.data.BaseResponse
 import com.wexec.sempati.feature.auth.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,7 +20,7 @@ class RegisterViewModel @Inject constructor(private val registerRepository: Auth
         when (intent) {
             RegisterIntent.Register -> {
                 viewModelScope.launch {
-                    updateUiState(UiState.Loading)
+                    updateUiState(Loading)
                     val response = registerRepository.register(
                         username = uiDataState.value.username,
                         password = uiDataState.value.password,
@@ -30,7 +30,7 @@ class RegisterViewModel @Inject constructor(private val registerRepository: Auth
                     )
                     when (response) {
                         is BaseResponse.Success -> {
-                            updateUiState(Success(response.data, "Register Success"))
+                            updateUiState(Success(response.data, response.data))
                         }
 
                         is BaseResponse.Error -> {

@@ -19,16 +19,12 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarColors
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -90,8 +86,10 @@ fun LoginScreen(
             }
 
             is UiState.Success<*> -> {
-                Toast.makeText(context, "Success", Toast.LENGTH_SHORT).show()
-                Log.d("LoginScreen", "Success")
+                val success = uiState.value as UiState.Success<*>
+                success.message?.let {
+                    Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+                }
                 onLoginClick
             }
         }

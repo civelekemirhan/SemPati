@@ -39,7 +39,7 @@ abstract class CoreViewModel<STATE, INTENT>(
     suspend fun errorHandling(error: BaseError) {
         val uiState = when (error) {
             is BaseError.UndefinedError -> UiState.Error(message = error.message)
-            else -> UiState.Error(code = error.code ?: -1, message = error.message)
+            else -> UiState.Error(code = error.errorCode ?: -1, message = error.message)
         }
         updateUiState(uiState)
     }

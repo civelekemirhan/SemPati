@@ -1,25 +1,33 @@
 package com.wexec.sempati.core.common.api
 
 import com.wexec.sempati.core.common.data.ApiResponse
+import com.wexec.sempati.core.common.model.LoginRequest
+import com.wexec.sempati.core.common.model.RegisterRequest
 import com.wexec.sempati.core.common.model.User
-import com.wexec.sempati.core.common.util.ApiConstant
+import com.wexec.sempati.core.common.util.ApiConstants
+import com.wexec.sempati.feature.auth.login.LoginResponse
+import retrofit2.http.Body
 import retrofit2.http.POST
 
 interface AuthApiService {
 
-    @POST(ApiConstant.LOGIN_URL)
-    suspend fun login(user: User): ApiResponse<User>
+    @POST(ApiConstants.Auth.LOGIN)
+    suspend fun login(@Body user: LoginRequest): ApiResponse<LoginResponse>
 
-    @POST(ApiConstant.REGISTER_URL)
-    suspend fun register(user: User): ApiResponse<User>
+    @POST(ApiConstants.Auth.REGISTER)
+    suspend fun register(@Body user: RegisterRequest): ApiResponse<String>
 
-    @POST(ApiConstant.REFRESH_TOKEN_URL)
+    @POST(ApiConstants.Auth.VERIFY)
+    suspend fun verify(token: String): ApiResponse<LoginResponse>
+
+    @POST(ApiConstants.Auth.REFRESH_TOKEN)
     suspend fun refreshToken(refreshToken: String): ApiResponse<User>
 
-    @POST(ApiConstant.FORGOT_PASSWORD_URL)
-    suspend fun forgotPassword(email:String): ApiResponse<User>
+    @POST(ApiConstants.Auth.FORGOT_PASSWORD)
+    suspend fun forgotPassword(email: String): ApiResponse<User>
 
-    @POST(ApiConstant.RESET_PASSWORD_URL)
+    @POST(ApiConstants.Auth.RESET_PASSWORD)
     suspend fun resetPassword(token: String, password: String, confirmPassword: String): ApiResponse<User>
+
 
 }

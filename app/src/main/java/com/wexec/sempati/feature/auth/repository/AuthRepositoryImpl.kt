@@ -3,7 +3,10 @@ package com.wexec.sempati.feature.auth.repository
 import com.wexec.sempati.core.common.api.AuthApiService
 import com.wexec.sempati.core.common.data.BaseResponse
 import com.wexec.sempati.core.common.data.CoreRepository
+import com.wexec.sempati.core.common.model.LoginRequest
+import com.wexec.sempati.core.common.model.RegisterRequest
 import com.wexec.sempati.core.common.model.User
+import com.wexec.sempati.feature.auth.login.LoginResponse
 import javax.inject.Inject
 
 class AuthRepositoryImpl @Inject constructor(private val authApiService: AuthApiService) :
@@ -12,9 +15,9 @@ class AuthRepositoryImpl @Inject constructor(private val authApiService: AuthApi
     override suspend fun login(
         username: String,
         password: String
-    ): BaseResponse<User> {
+    ): BaseResponse<LoginResponse> {
         return safeApiCall {
-            authApiService.login(User(username, password))
+            authApiService.login(LoginRequest(username, password))
         }
     }
 
@@ -24,9 +27,23 @@ class AuthRepositoryImpl @Inject constructor(private val authApiService: AuthApi
         confirmPassword: String,
         email: String,
         phoneNumber: String
-    ): BaseResponse<User> {
+    ): BaseResponse<String> {
         return safeApiCall {
-            authApiService.register(User(username, password, confirmPassword, email, phoneNumber))
+            authApiService.register(
+                RegisterRequest(
+                    username,
+                    password,
+                    confirmPassword,
+                    email,
+                    phoneNumber
+                )
+            )
+        }
+    }
+
+    override suspend fun verify(code: String): BaseResponse<LoginResponse> {
+        return safeApiCall {
+            authApiService.verify(code)
         }
     }
 

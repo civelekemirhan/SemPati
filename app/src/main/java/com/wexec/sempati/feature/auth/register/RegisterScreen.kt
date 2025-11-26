@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,12 +18,9 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -47,7 +43,6 @@ import com.wexec.sempati.feature.auth.component.CustomTextField
 import com.wexec.sempati.ui.theme.colorBackgroundAuthBtn
 import com.wexec.sempati.ui.theme.colorBackgroundWelcome
 import com.wexec.sempati.ui.theme.colorGrayTone
-import com.wexec.sempati.ui.theme.colorOrange
 import com.wexec.sempati.ui.theme.dimensions
 import com.wexec.sempati.ui.theme.robotoFontFamily
 
@@ -55,7 +50,7 @@ import com.wexec.sempati.ui.theme.robotoFontFamily
 @Composable
 fun RegisterScreen(
     onBack: () -> Unit,
-    onRegister: () -> Unit,
+    onRegister: (email: String) -> Unit,
     registerViewModel: RegisterViewModel = hiltViewModel()
 ) {
     val uiState = registerViewModel.uiState.collectAsStateWithLifecycle()
@@ -68,6 +63,7 @@ fun RegisterScreen(
             is UiState.Error<*> -> {
                 val error = uiState.value as UiState.Error<*>
                 error.message?.let {
+                    Log.d("RegisterScreen", it.toString())
                     Toast.makeText(context, it.toString(), Toast.LENGTH_SHORT).show()
                 }
                 Log.d("RegisterScreen", "Error")
@@ -83,9 +79,12 @@ fun RegisterScreen(
             }
 
             is UiState.Success<*> -> {
-                Toast.makeText(context, "Kayıt Başarılı", Toast.LENGTH_SHORT).show()
-                Log.d("RegisterScreen", "Success")
-                onRegister()
+                val success = uiState.value as UiState.Success<*>
+                success.message?.let {
+                    Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+
+                }
+                onRegister(uiDataState.value.email)
             }
         }
     }

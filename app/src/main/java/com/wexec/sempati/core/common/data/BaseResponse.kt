@@ -1,4 +1,7 @@
 package com.wexec.sempati.core.common.data
+
+import android.util.Log
+
 sealed class BaseResponse<out T> {
     data class Success<T>(val data: T) : BaseResponse<T>()
     data class Error<T>(val error: BaseError) : BaseResponse<T>()
@@ -6,15 +9,28 @@ sealed class BaseResponse<out T> {
 
 fun <T> ApiResponse<T>.toBaseResponse(): BaseResponse<T> {
     return when {
-        status == StatusCodeConstant.SUCCESS_CODE && payload != null -> {
+        code == StatusCodeConstant.SUCCESS_CODE && payload != null -> {
             BaseResponse.Success(payload)
         }
-        status == StatusCodeConstant.SUCCESS_CODE && payload == null -> {
-            BaseResponse.Error(BaseError.UndefinedError("Payload is null", status))
+
+        code == StatusCodeConstant.SUCCESS_CODE && payload == null -> {
+            BaseResponse.Error(
+                BaseError.UndefinedError(
+                    errorCode = code,
+                    message = "Payload is null",
+                    internalCode = "Payload is null"
+                )
+            )
         }
         else -> {
-            val errorMessage = error?.message ?: getDefaultErrorMessage(error?.code ?: -1)
-            BaseResponse.Error(mapStatusCodeToError(error?.code ?: -1, errorMessage))
+            Log.d("BaseResponse", "buraya düştü ")
+            val msg = error?.message ?: getDefaultErrorMessage(code)
+            val iCode = error?.internalCode ?: ""
+            val eCode = error?.errorCode ?: code
+
+            val mappedError = mapStatusCodeToError(iCode, msg, eCode)
+
+            BaseResponse.Error(mappedError)
         }
     }
 }
@@ -33,16 +49,60 @@ private fun getDefaultErrorMessage(status: Int): String {
     }
 }
 
-private fun mapStatusCodeToError(status: Int, message: String): BaseError {
-    return when(status) {
-        StatusCodeConstant.BAD_REQUEST_CODE -> BaseError.BadRequestError(status, message)
-        StatusCodeConstant.UNAUTHORIZED_CODE -> BaseError.UnauthorizedError(status, message)
-        StatusCodeConstant.FORBIDDEN_CODE -> BaseError.ForbiddenError(status, message)
-        StatusCodeConstant.NOT_FOUND_CODE -> BaseError.NotFoundError(status, message)
-        StatusCodeConstant.INTERNAL_SERVER_ERROR_CODE -> BaseError.InternalServerError(status, message)
-        StatusCodeConstant.BAD_GATEWAY_CODE -> BaseError.BadGatewayError(status, message)
-        StatusCodeConstant.SERVICE_UNAVAILABLE_CODE -> BaseError.ServiceUnavailableError(status, message)
-        StatusCodeConstant.GATEWAY_TIMEOUT_CODE -> BaseError.GatewayTimeoutError(status, message)
-        else -> BaseError.UndefinedError(message, status)
+private fun mapStatusCodeToError(internalCode: String, message: String, errorCode: Int): BaseError {
+    return when (errorCode) {
+        StatusCodeConstant.BAD_REQUEST_CODE -> BaseError.BadRequestError(
+            internalCode = internalCode,
+            message = message,
+            errorCode = errorCode
+        )
+
+        StatusCodeConstant.UNAUTHORIZED_CODE -> BaseError.UnauthorizedError(
+            internalCode = internalCode,
+            message = message,
+            errorCode = errorCode
+        )
+
+        StatusCodeConstant.FORBIDDEN_CODE -> BaseError.ForbiddenError(
+            internalCode = internalCode,
+            message = message,
+            errorCode = errorCode
+        )
+
+        StatusCodeConstant.NOT_FOUND_CODE -> BaseError.NotFoundError(
+            internalCode = internalCode,
+            message = message,
+            errorCode = errorCode
+        )
+
+        StatusCodeConstant.INTERNAL_SERVER_ERROR_CODE -> BaseError.InternalServerError(
+            internalCode = internalCode,
+            message = message,
+            errorCode = errorCode
+        )
+
+        StatusCodeConstant.BAD_GATEWAY_CODE -> BaseError.BadGatewayError(
+            internalCode = internalCode,
+            message = message,
+            errorCode = errorCode
+        )
+
+        StatusCodeConstant.SERVICE_UNAVAILABLE_CODE -> BaseError.ServiceUnavailableError(
+            internalCode = internalCode,
+            message = message,
+            errorCode = errorCode
+        )
+
+        StatusCodeConstant.GATEWAY_TIMEOUT_CODE -> BaseError.GatewayTimeoutError(
+            internalCode = internalCode,
+            message = message,
+            errorCode = errorCode
+        )
+
+        else -> BaseError.UndefinedError(
+            internalCode = internalCode,
+            message = message,
+            errorCode = errorCode
+        )
     }
 }

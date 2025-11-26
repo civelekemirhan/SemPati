@@ -7,8 +7,10 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.wexec.sempati.feature.auth.login.LoginScreen
 import com.wexec.sempati.feature.auth.register.RegisterScreen
+import com.wexec.sempati.feature.auth.verification.VerificationScreen
 import com.wexec.sempati.navigation.util.AppRoute
 
 fun NavController.navigateToLoginScreen(navOptions: NavOptions? = null) {
@@ -37,16 +39,28 @@ fun NavGraphBuilder.authNavigation(
 
     composable<AppRoute.RegisterRoute> {
         RegisterScreen(
-            onBack = { },
-            onRegister = {}
+            onBack = {
+                navController.navigate(AppRoute.LoginRoute) {
+                    popUpTo(AppRoute.LoginRoute) {
+                        inclusive = true
+                    }
+                }
+            },
+            onRegister = { email ->
+                navController.navigate(AppRoute.VerificationRoute(email))
+            }
         )
     }
 
     composable<AppRoute.ForgotPasswordRoute> {
 
     }
-    composable<AppRoute.VerificationRoute> {
-
+    composable<AppRoute.VerificationRoute> { backStackEntry ->
+        val route = backStackEntry.toRoute<AppRoute.VerificationRoute>()
+        VerificationScreen(
+            email = route.email,
+            onBack = { navController.popBackStack() },
+        )
     }
 
 }
