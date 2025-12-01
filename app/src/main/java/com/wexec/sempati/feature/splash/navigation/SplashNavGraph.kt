@@ -6,21 +6,21 @@ import androidx.compose.animation.fadeOut
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.wexec.sempati.feature.splash.SplashScreen
-import com.wexec.sempati.navigation.util.AppRoute
-
+import com.wexec.sempati.navigation.util.SplashRoute
 
 fun NavGraphBuilder.splashScreen(
-    onNavigate: () -> Unit,
+    onNavigateToOnboarding: () -> Unit,
+    onNavigateToLogin: () -> Unit,
+    onNavigateToMain: () -> Unit,
 ) {
-
-    composable<AppRoute.SplashRoute>(
+    composable<SplashRoute>(
         enterTransition = { fadeIn(animationSpec = tween(1000)) },
         exitTransition = { fadeOut(animationSpec = tween(1000)) },
     ) {
         SplashScreen(
-            onNavigate = {
-                onNavigate()
-            },
+            onNavigateToOnboarding = onNavigateToOnboarding,
+            onNavigateToLogin = onNavigateToLogin,
+            onNavigateToMain = onNavigateToMain
         )
     }
 }

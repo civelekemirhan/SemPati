@@ -2,50 +2,55 @@ package com.wexec.sempati.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
-import androidx.navigation.NavOptions
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import com.wexec.sempati.feature.auth.authNavigation
-import com.wexec.sempati.feature.auth.navigateToLoginScreen
-import com.wexec.sempati.feature.onboarding.navigation.navigateToOnboardingScreen
+import com.wexec.sempati.feature.main.MainScreen
 import com.wexec.sempati.feature.onboarding.navigation.onBoardingScreen
 import com.wexec.sempati.feature.splash.navigation.splashScreen
-import com.wexec.sempati.navigation.util.AppRoute
-
+import com.wexec.sempati.navigation.util.LoginRoute
+import com.wexec.sempati.navigation.util.MainGraph
+import com.wexec.sempati.navigation.util.OnboardingRoute
+import com.wexec.sempati.navigation.util.SplashRoute
 
 @Composable
-fun SetupNavGraph(navController: NavHostController, isOnboardingCompleted: Boolean = false) {
+fun SetupNavGraph(
+    navController: NavHostController
+) {
     NavHost(
         navController = navController,
-        startDestination = AppRoute.SplashRoute,
-    ){
-        splashScreen(onNavigate = {
-            if (isOnboardingCompleted) {
-                navController.navigateToLoginScreen(
-                    navOptions = NavOptions.Builder()
-                        .setPopUpTo(AppRoute.SplashRoute, inclusive = true)
-                        .build()
-                )
-            } else {
-                navController.navigateToOnboardingScreen(
-                    navOptions = NavOptions.Builder()
-                        .setPopUpTo(AppRoute.SplashRoute, inclusive = true)
-                        .build()
-                )
+        startDestination = SplashRoute,
+    ) {
+        splashScreen(
+            onNavigateToOnboarding = {
+                navController.navigate(OnboardingRoute) {
+                    popUpTo<SplashRoute> { inclusive = true }
+                }
+            },
+            onNavigateToLogin = {
+                navController.navigate(LoginRoute) {
+                    popUpTo<SplashRoute> { inclusive = true }
+                }
+            },
+            onNavigateToMain = {
+                navController.navigate(MainGraph) {
+                    popUpTo<SplashRoute> { inclusive = true }
+                }
             }
-        })
+        )
 
         onBoardingScreen(
             onNavigate = {
-                navController.navigateToLoginScreen(
-                    navOptions = NavOptions.Builder()
-                        .setPopUpTo(AppRoute.OnboardingRoute, inclusive = true)
-                        .build()
-                )
+                navController.navigate(LoginRoute) {
+                    popUpTo<OnboardingRoute> { inclusive = true }
+                }
             }
         )
 
         authNavigation(navController)
 
-
+        composable<MainGraph> {
+            MainScreen()
+        }
     }
 }

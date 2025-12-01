@@ -1,7 +1,11 @@
 package com.wexec.sempati.feature.auth.repository
 
 import com.wexec.sempati.core.common.data.BaseResponse
-import com.wexec.sempati.core.common.model.User
+import com.wexec.sempati.core.common.model.ForgotPasswordRequest
+import com.wexec.sempati.core.common.model.TokenResponse
+import com.wexec.sempati.core.common.model.VerifiyResetCodeRequest
+import com.wexec.sempati.core.common.model.VerifyResetCodeResponse
+import com.wexec.sempati.core.common.model.VerifyResetPassRequest
 import com.wexec.sempati.feature.auth.login.LoginResponse
 
 interface AuthRepository {
@@ -15,13 +19,15 @@ interface AuthRepository {
         phoneNumber: String
     ): BaseResponse<String>
 
-    suspend fun verify(code: String): BaseResponse<LoginResponse>
+    suspend fun verify(email: String, code: String): BaseResponse<LoginResponse>
 
-    suspend fun refreshToken(refreshToken: String): BaseResponse<User>
-    suspend fun forgotPassword(email: String): BaseResponse<User>
+    suspend fun refreshToken(refreshToken: String): BaseResponse<TokenResponse>
+    suspend fun forgotPassword(request: ForgotPasswordRequest): BaseResponse<String>
     suspend fun resetPassword(
-        token: String,
-        password: String,
-        confirmPassword: String
-    ): BaseResponse<User>
+        request: VerifyResetPassRequest
+    ): BaseResponse<String>
+
+    suspend fun verifyResetCode(
+        verifyResetCodeRequest: VerifiyResetCodeRequest,
+    ): BaseResponse<VerifyResetCodeResponse>
 }

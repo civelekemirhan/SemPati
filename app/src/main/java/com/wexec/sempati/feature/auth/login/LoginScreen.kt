@@ -26,7 +26,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wexec.sempati.R
 import com.wexec.sempati.core.common.UiState
+import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.feature.auth.component.CustomButton
 import com.wexec.sempati.feature.auth.component.CustomTextField
 import com.wexec.sempati.ui.theme.colorBackgroundAuthBtn
@@ -54,7 +54,7 @@ import com.wexec.sempati.ui.theme.robotoFontFamily
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    onLoginClick: () -> Unit,
+    onNavigateToMain: () -> Unit,
     onNavigateToRegister: () -> Unit,
     onNavigateToForgotPassword: () -> Unit,
     loginViewModel: LoginViewModel = hiltViewModel()
@@ -65,35 +65,25 @@ fun LoginScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-
-    LaunchedEffect(uiState.value) {
-        when (uiState.value) {
-            is UiState.Error<*> -> {
-                val error = uiState.value as UiState.Error<*>
-                error.message?.let {
-                    Toast.makeText(context, it.toString(), Toast.LENGTH_SHORT).show()
-                }
-                Log.d("LoginScreen", "Error")
+    UiStateHandler(
+        viewModel = loginViewModel,
+        uiState = uiState.value,
+        onSuccess = { success ->
+            val success = success as UiState.Success<*>
+            success.message?.let {
+                Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+                Log.d("LoginScreen", it.toString())
             }
-
-            UiState.Idle -> {
-                Log.d("LoginScreen", "Idle")
+            onNavigateToMain()
+        },
+        onError = { error ->
+            val error = error as UiState.Error<*>
+            error.message?.let {
+                Toast.makeText(context, it.toString(), Toast.LENGTH_SHORT).show()
             }
-
-            UiState.Loading -> {
-                Toast.makeText(context, "Loading", Toast.LENGTH_SHORT).show()
-                Log.d("LoginScreen", "Loading")
-            }
-
-            is UiState.Success<*> -> {
-                val success = uiState.value as UiState.Success<*>
-                success.message?.let {
-                    Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
-                }
-                onLoginClick
-            }
+            Log.d("LoginScreen", "Error")
         }
-    }
+    )
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.colorBackgroundWelcome,
@@ -204,9 +194,9 @@ fun LoginScreen(
                             )
                         },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.Black,
+                            checkedThumbColor = Color.White,
                             uncheckedThumbColor = MaterialTheme.colorScheme.colorGrayTone,
-                            checkedTrackColor = MaterialTheme.colorScheme.colorBackgroundAuthBtn,
+                            checkedTrackColor = MaterialTheme.colorScheme.colorGrayTone,
                             uncheckedTrackColor = Color.White
                         )
                     )
@@ -221,7 +211,7 @@ fun LoginScreen(
 
                 TextButton(
                     onClick = {
-                        onNavigateToForgotPassword
+                        onNavigateToForgotPassword()
                     }
                 ) {
                     Text(

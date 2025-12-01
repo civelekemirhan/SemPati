@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wexec.sempati.R
 import com.wexec.sempati.core.common.UiState
+import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.feature.auth.component.CustomButton
 import com.wexec.sempati.feature.auth.component.CustomTextField
 import com.wexec.sempati.ui.theme.colorBackgroundAuthBtn
@@ -50,7 +50,7 @@ import com.wexec.sempati.ui.theme.robotoFontFamily
 @Composable
 fun RegisterScreen(
     onBack: () -> Unit,
-    onRegister: (email: String) -> Unit,
+    onRegister: (email: String, phoneNum: String, username: String, password: String, confirmPassword: String) -> Unit,
     registerViewModel: RegisterViewModel = hiltViewModel()
 ) {
     val uiState = registerViewModel.uiState.collectAsStateWithLifecycle()
@@ -58,36 +58,31 @@ fun RegisterScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-    LaunchedEffect(uiState.value) {
-        when (uiState.value) {
-            is UiState.Error<*> -> {
-                val error = uiState.value as UiState.Error<*>
-                error.message?.let {
-                    Log.d("RegisterScreen", it.toString())
-                    Toast.makeText(context, it.toString(), Toast.LENGTH_SHORT).show()
-                }
-                Log.d("RegisterScreen", "Error")
+    UiStateHandler(
+        viewModel = registerViewModel,
+        uiState = uiState.value,
+        onSuccess = { success ->
+            val successState = success as UiState.Success<*>
+            successState.message?.let {
+                Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
             }
-
-            UiState.Idle -> {
-                Log.d("RegisterScreen", "Idle")
+            onRegister(
+                uiDataState.value.email,
+                uiDataState.value.phoneNumber,
+                uiDataState.value.username,
+                uiDataState.value.password,
+                uiDataState.value.confirmPassword
+            )
+        },
+        onError = { error ->
+            val error = error as UiState.Error<*>
+            error.message?.let {
+                Log.d("RegisterScreen", it.toString())
+                Toast.makeText(context, it.toString(), Toast.LENGTH_SHORT).show()
             }
-
-            UiState.Loading -> {
-                Toast.makeText(context, "Loading", Toast.LENGTH_SHORT).show()
-                Log.d("RegisterScreen", "Loading")
-            }
-
-            is UiState.Success<*> -> {
-                val success = uiState.value as UiState.Success<*>
-                success.message?.let {
-                    Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
-
-                }
-                onRegister(uiDataState.value.email)
-            }
+            Log.d("RegisterScreen", "Error")
         }
-    }
+    )
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

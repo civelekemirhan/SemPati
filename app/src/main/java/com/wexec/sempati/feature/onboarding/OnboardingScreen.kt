@@ -31,24 +31,33 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.wexec.sempati.R
 import com.wexec.sempati.ui.theme.colorBackgroundWelcome
 import kotlinx.coroutines.launch
 
-
 @Composable
-fun OnboardingScreen(onNavigate: () -> Unit) {
-    val pagerState = rememberPagerState{onboardingData.size }
+fun OnboardingScreen(
+    onNavigate: () -> Unit,
+    viewModel: OnboardingViewModel = hiltViewModel()
+) {
+    val pagerState = rememberPagerState { onboardingData.size }
     val scope = rememberCoroutineScope()
+
+    fun finishOnboarding() {
+        viewModel.completeOnboarding()
+        onNavigate()
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.colorBackgroundWelcome,
     ) { innerPadding ->
-        Box(modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)) {
-
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
 
             HorizontalPager(
                 state = pagerState,
@@ -56,7 +65,6 @@ fun OnboardingScreen(onNavigate: () -> Unit) {
             ) { page ->
                 OnboardingPage(onboardingData[page])
             }
-
 
             Row(
                 modifier = Modifier
@@ -67,9 +75,7 @@ fun OnboardingScreen(onNavigate: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
 
-
                 Column(horizontalAlignment = Alignment.Start) {
-
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         onboardingData.forEachIndexed { index, _ ->
@@ -87,9 +93,8 @@ fun OnboardingScreen(onNavigate: () -> Unit) {
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-
                     if (pagerState.currentPage != onboardingData.lastIndex) {
-                        TextButton(onClick = onNavigate) {
+                        TextButton(onClick = { finishOnboarding() }) {
                             Text(
                                 text = "Skip",
                                 color = Color.White.copy(alpha = 0.7f),
@@ -101,7 +106,6 @@ fun OnboardingScreen(onNavigate: () -> Unit) {
 
                 Box(contentAlignment = Alignment.Center) {
                     val progress = (pagerState.currentPage + 1f) / onboardingData.size.toFloat()
-
 
                     Canvas(modifier = Modifier.size(60.dp)) {
                         drawArc(
@@ -126,11 +130,13 @@ fun OnboardingScreen(onNavigate: () -> Unit) {
                         )
                     }
 
-
                     IconButton(
                         onClick = {
-                            if (pagerState.currentPage == onboardingData.lastIndex) onNavigate()
-                            else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                            if (pagerState.currentPage == onboardingData.lastIndex) {
+                                finishOnboarding()
+                            } else {
+                                scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                            }
                         },
                         modifier = Modifier
                             .size(48.dp)

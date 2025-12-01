@@ -17,6 +17,8 @@ object ApiConstants {
         const val LOGIN = "api/v1/auth/login"
         const val VERIFY = "api/v1/auth/verify"
         const val REFRESH_TOKEN = "api/v1/auth/refresh-token"
+
+        const val VERIFY_RESET_CODE = "api/v1/auth/verify-reset-code"
         const val FORGOT_PASSWORD = "api/v1/auth/forgot-password"
         const val RESET_PASSWORD = "api/v1/auth/reset-password"
     }

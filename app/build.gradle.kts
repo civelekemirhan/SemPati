@@ -22,7 +22,6 @@ android {
         localPropertiesFile.inputStream().use { localProps.load(it) }
     }
 
-    // İkisini de oku (Fallback değerlerini boş bırakmamaya çalış)
     val prodUrl: String = localProps.getProperty("BASE_URL", "https://api.prod.com/")
     val localUrl: String = localProps.getProperty("LOCAL_URL", "http://10.0.2.2:8080/")
 
@@ -34,7 +33,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
     }
 
     buildTypes {
@@ -90,8 +88,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
-
-
     implementation("com.google.dagger:hilt-android:2.52")
     ksp("com.google.dagger:hilt-android-compiler:2.52")
 
@@ -100,19 +96,15 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:4.9.3")
 
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
-
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("com.valentinilk.shimmer:compose-shimmer:1.3.1")
-
     implementation("io.coil-kt:coil-compose:2.4.0")
-
     implementation("com.google.accompanist:accompanist-systemuicontroller:0.27.0")
-
     implementation("androidx.compose.material3:material3:1.3.0")
     implementation("androidx.room:room-runtime:2.8.0")
-
 
     debugImplementation("com.github.chuckerteam.chucker:library:4.2.0")
     releaseImplementation("com.github.chuckerteam.chucker:library-no-op:4.2.0")
 
-
+    implementation("com.airbnb.android:lottie-compose:6.3.0")
 }

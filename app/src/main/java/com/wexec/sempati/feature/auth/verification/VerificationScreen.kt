@@ -12,13 +12,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -28,7 +29,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wexec.sempati.core.common.UiState
+import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.feature.auth.component.CustomButton
 import com.wexec.sempati.ui.theme.colorBackgroundAuthBtn
 import com.wexec.sempati.ui.theme.colorBackgroundWelcome
@@ -54,42 +55,42 @@ import com.wexec.sempati.ui.theme.robotoFontFamily
 @Composable
 fun VerificationScreen(
     email: String?,
+    phoneNum: String?,
+    username: String?,
+    password: String?,
+    confirmPassword: String?,
+    isPasswordReset: Boolean? = false,
     onBack: () -> Unit,
+    onNavigateToMain: () -> Unit,
+    onNavigateToNewPassword: (resetToken: String) -> Unit,
     verificationViewModel: VerificationViewModel = hiltViewModel()
 ) {
     val uiState = verificationViewModel.uiState.collectAsStateWithLifecycle()
     val uiDataState = verificationViewModel.uiDataState.collectAsStateWithLifecycle()
+    val scrollState = rememberScrollState()
     val context = LocalContext.current
 
-    LaunchedEffect(uiState.value) {
-        when (uiState.value) {
-            is UiState.Error<*> -> {
-                val error = uiState.value as UiState.Error<*>
-                error.message?.let {
-                    Log.d("RegisterScreen", it.toString())
-                    Toast.makeText(context, it.toString(), Toast.LENGTH_SHORT).show()
-                }
-                Log.d("RegisterScreen", "Error")
+    UiStateHandler(
+        viewModel = verificationViewModel,
+        uiState = uiState.value,
+        onSuccess = { success ->
+            val successState = success as UiState.Success<*>
+            successState.message?.let {
+                Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
             }
-
-            UiState.Idle -> {
-                Log.d("RegisterScreen", "Idle")
+            Log.d("VerificationScreen", "Success: ${successState.data}")
+            when (isPasswordReset) {
+                true -> onNavigateToNewPassword(successState.data.toString())
+                else -> onNavigateToMain()
             }
-
-            UiState.Loading -> {
-                Toast.makeText(context, "Loading", Toast.LENGTH_SHORT).show()
-                Log.d("RegisterScreen", "Loading")
-            }
-
-            is UiState.Success<*> -> {
-                val success = uiState.value as UiState.Success<*>
-                success.message?.let {
-                    Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
-
-                }
+        },
+        onError = { error ->
+            val errorState = error as UiState.Error<*>
+            errorState.message?.let {
+                Toast.makeText(context, it.toString(), Toast.LENGTH_SHORT).show()
             }
         }
-    }
+    )
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -114,14 +115,16 @@ fun VerificationScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(scrollState)
                 .padding(innerPadding)
-                .padding(horizontal = MaterialTheme.dimensions.paddingLarge),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = MaterialTheme.dimensions.paddingLarge)
+                .imePadding(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Başlık
             Text(
                 text = "Doğrulama Kodu",
                 fontFamily = robotoFontFamily,
@@ -133,7 +136,7 @@ fun VerificationScreen(
             Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingSmall))
 
             Text(
-                text = "Lütfen ${email ?: "mail"} adresine gönderilen 6 haneli kodu giriniz.",
+                text = "Lütfen $email adresine gönderilen 6 haneli kodu giriniz.",
                 fontFamily = robotoFontFamily,
                 fontWeight = FontWeight.Normal,
                 textAlign = TextAlign.Center,
@@ -154,10 +157,20 @@ fun VerificationScreen(
 
             CustomButton(
                 text = "Doğrula",
-                backgroundColor = MaterialTheme.colorScheme.colorBackgroundAuthBtn,
-                enabled = uiDataState.value.verificationCode.length == 6
+                backgroundColor = if (uiDataState.value.isTimerExpired) Color.Gray else MaterialTheme.colorScheme.colorBackgroundAuthBtn,
+                enabled = !uiDataState.value.isTimerExpired && uiDataState.value.verificationCode.length == 6
             ) {
-                verificationViewModel.onIntent(VerificationIntent.Verify)
+                verificationViewModel.onIntent(VerificationIntent.Verify(email, isPasswordReset))
+            }
+
+            if (uiDataState.value.isTimerExpired) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Doğrulama süresi doldu.",
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp,
+                    fontFamily = robotoFontFamily
+                )
             }
 
             Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
@@ -167,18 +180,40 @@ fun VerificationScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Kod gelmedi mi? ",
+                    text = if (uiDataState.value.isTimerExpired) "Kod gelmedi mi? " else "Kalan Süre: ",
                     fontFamily = robotoFontFamily,
                     fontSize = MaterialTheme.dimensions.fontSizeMedium,
                     color = MaterialTheme.colorScheme.colorGrayTone
                 )
-                TextButton(
-                    onClick = { }
-                ) {
+
+                if (uiDataState.value.isTimerExpired) {
+                    TextButton(
+                        onClick = {
+                            verificationViewModel.onIntent(
+                                VerificationIntent.Resend(
+                                    email = email,
+                                    phoneNum = phoneNum,
+                                    username = username,
+                                    password = password,
+                                    confirmPassword = confirmPassword,
+                                    isPasswordReset = isPasswordReset
+                                )
+                            )
+                        }
+                    ) {
+                        Text(
+                            text = "Tekrar Gönder",
+                            fontFamily = robotoFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = MaterialTheme.dimensions.fontSizeMedium,
+                            color = MaterialTheme.colorScheme.colorOrange
+                        )
+                    }
+                } else {
                     Text(
-                        text = "Tekrar Gönder",
+                        text = uiDataState.value.timerText,
                         fontFamily = robotoFontFamily,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = MaterialTheme.dimensions.fontSizeMedium,
                         color = MaterialTheme.colorScheme.colorOrange
                     )
@@ -218,11 +253,11 @@ fun OtpTextField(
 
                     Box(
                         modifier = Modifier
-                            .width(50.dp) // Kutucuk genişliği
-                            .height(60.dp) // Kutucuk yüksekliği
-                            .padding(horizontal = 4.dp) // Kutucuklar arası boşluk
-                            .clip(RoundedCornerShape(12.dp)) // Senin theme'deki yuvarlatma
-                            .background(Color.White) // Kutucuk içi beyaz
+                            .width(50.dp)
+                            .height(60.dp)
+                            .padding(horizontal = 4.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White)
                             .border(
                                 width = if (isFocused) 2.dp else 1.dp,
                                 color = if (isFocused) MaterialTheme.colorScheme.colorOrange else Color.Transparent,

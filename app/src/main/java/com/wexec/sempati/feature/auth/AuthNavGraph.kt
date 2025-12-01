@@ -8,59 +8,124 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.wexec.sempati.feature.auth.forgotpass.mail_part.ForgotPasswordScreen
+import com.wexec.sempati.feature.auth.forgotpass.newpass_part.NewPasswordScreen
 import com.wexec.sempati.feature.auth.login.LoginScreen
 import com.wexec.sempati.feature.auth.register.RegisterScreen
 import com.wexec.sempati.feature.auth.verification.VerificationScreen
-import com.wexec.sempati.navigation.util.AppRoute
+import com.wexec.sempati.navigation.util.ForgotPasswordRoute
+import com.wexec.sempati.navigation.util.LoginRoute
+import com.wexec.sempati.navigation.util.MainGraph
+import com.wexec.sempati.navigation.util.NewPasswordRoute
+import com.wexec.sempati.navigation.util.RegisterRoute
+import com.wexec.sempati.navigation.util.VerificationRoute
 
 fun NavController.navigateToLoginScreen(navOptions: NavOptions? = null) {
-    navigate(AppRoute.LoginRoute, navOptions)
+    navigate(LoginRoute, navOptions)
 }
 
 fun NavGraphBuilder.authNavigation(
     navController: NavController,
 ) {
-    composable<AppRoute.LoginRoute>(
+    composable<LoginRoute>(
         enterTransition = { fadeIn(animationSpec = tween(1000)) },
         exitTransition = { fadeOut(animationSpec = tween(1000)) },
     ) {
         LoginScreen(
-            onLoginClick = {
-
+            onNavigateToMain = {
+                navController.navigate(MainGraph) {
+                    popUpTo(LoginRoute) { inclusive = true }
+                }
             },
             onNavigateToRegister = {
-                navController.navigate(AppRoute.RegisterRoute)
+                navController.navigate(RegisterRoute)
             },
             onNavigateToForgotPassword = {
-                navController.navigate(AppRoute.ForgotPasswordRoute)
+                navController.navigate(ForgotPasswordRoute)
             }
         )
     }
 
-    composable<AppRoute.RegisterRoute> {
+    composable<RegisterRoute> {
         RegisterScreen(
             onBack = {
-                navController.navigate(AppRoute.LoginRoute) {
-                    popUpTo(AppRoute.LoginRoute) {
+                navController.navigate(LoginRoute) {
+                    popUpTo(LoginRoute) { inclusive = true }
+                }
+            },
+            onRegister = { email, phoneNum, username, password, confirmPassword ->
+                navController.navigate(
+                    VerificationRoute(
+                        email = email,
+                        phoneNum = phoneNum,
+                        username = username,
+                        password = password,
+                        confirmPassword = confirmPassword,
+                        isPasswordReset = false
+                    )
+                )
+            }
+        )
+    }
+
+    composable<ForgotPasswordRoute> {
+        ForgotPasswordScreen(
+            onBack = {
+                navController.popBackStack()
+            },
+            onNavigateToVerification = { email ->
+                navController.navigate(
+                    VerificationRoute(
+                        email = email,
+                        phoneNum = null,
+                        username = null,
+                        password = null,
+                        confirmPassword = null,
+                        isPasswordReset = true
+                    )
+                ) {
+                    popUpTo(ForgotPasswordRoute) {
                         inclusive = true
                     }
                 }
             },
-            onRegister = { email ->
-                navController.navigate(AppRoute.VerificationRoute(email))
+        )
+    }
+
+    composable<VerificationRoute> { backStackEntry ->
+        val route = backStackEntry.toRoute<VerificationRoute>()
+        VerificationScreen(
+            email = route.email,
+            phoneNum = route.phoneNum,
+            username = route.username,
+            password = route.password,
+            confirmPassword = route.confirmPassword,
+            isPasswordReset = route.isPasswordReset,
+            onBack = { navController.popBackStack() },
+            onNavigateToMain = {
+                navController.navigate(MainGraph) {
+                    popUpTo(LoginRoute) { inclusive = true }
+                }
+            },
+            onNavigateToNewPassword = { resetToken ->
+                navController.navigate(NewPasswordRoute(resetToken)) {
+                    popUpTo<VerificationRoute> {
+                        inclusive = true
+                    }
+                }
             }
         )
     }
 
-    composable<AppRoute.ForgotPasswordRoute> {
-
-    }
-    composable<AppRoute.VerificationRoute> { backStackEntry ->
-        val route = backStackEntry.toRoute<AppRoute.VerificationRoute>()
-        VerificationScreen(
-            email = route.email,
-            onBack = { navController.popBackStack() },
+    composable<NewPasswordRoute> { backStackEntry ->
+        val route = backStackEntry.toRoute<NewPasswordRoute>()
+        NewPasswordScreen(
+            onNavigateToLogin = {
+                navController.navigate(LoginRoute) {
+                    popUpTo(LoginRoute) { inclusive = true }
+                }
+            },
+            resetToken = route.resetToken
         )
     }
-
 }

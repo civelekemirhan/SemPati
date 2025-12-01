@@ -1,13 +1,20 @@
 package com.wexec.sempati.core.common.api
 
 import com.wexec.sempati.core.common.data.ApiResponse
+import com.wexec.sempati.core.common.model.ForgotPasswordRequest
 import com.wexec.sempati.core.common.model.LoginRequest
+import com.wexec.sempati.core.common.model.RefreshTokenRequest
 import com.wexec.sempati.core.common.model.RegisterRequest
-import com.wexec.sempati.core.common.model.User
+import com.wexec.sempati.core.common.model.TokenResponse
+import com.wexec.sempati.core.common.model.VerifiyResetCodeRequest
+import com.wexec.sempati.core.common.model.VerifyResetCodeResponse
+import com.wexec.sempati.core.common.model.VerifyResetPassRequest
 import com.wexec.sempati.core.common.util.ApiConstants
 import com.wexec.sempati.feature.auth.login.LoginResponse
 import retrofit2.http.Body
+import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.Query
 
 interface AuthApiService {
 
@@ -18,16 +25,27 @@ interface AuthApiService {
     suspend fun register(@Body user: RegisterRequest): ApiResponse<String>
 
     @POST(ApiConstants.Auth.VERIFY)
-    suspend fun verify(token: String): ApiResponse<LoginResponse>
+    suspend fun verify(
+        @Query("email") email: String,
+        @Query("code") code: String
+    ): ApiResponse<LoginResponse>
 
     @POST(ApiConstants.Auth.REFRESH_TOKEN)
-    suspend fun refreshToken(refreshToken: String): ApiResponse<User>
+    suspend fun refreshToken(@Body request: RefreshTokenRequest): ApiResponse<TokenResponse>
 
     @POST(ApiConstants.Auth.FORGOT_PASSWORD)
-    suspend fun forgotPassword(email: String): ApiResponse<User>
+    suspend fun forgotPassword(@Body request: ForgotPasswordRequest): ApiResponse<String>
 
-    @POST(ApiConstants.Auth.RESET_PASSWORD)
-    suspend fun resetPassword(token: String, password: String, confirmPassword: String): ApiResponse<User>
+    @PATCH(ApiConstants.Auth.RESET_PASSWORD)
+    suspend fun resetPassword(
+        @Body request: VerifyResetPassRequest
+    ): ApiResponse<String>
 
+    @POST(ApiConstants.Auth.VERIFY_RESET_CODE)
+    suspend fun verifyResetCode(
+        @Body verifyResetCodeRequest: VerifiyResetCodeRequest,
+    ): ApiResponse<VerifyResetCodeResponse>
 
+    @POST(ApiConstants.Auth.REFRESH_TOKEN)
+    suspend fun refreshTokenSync(@Body request: RefreshTokenRequest): ApiResponse<TokenResponse>
 }

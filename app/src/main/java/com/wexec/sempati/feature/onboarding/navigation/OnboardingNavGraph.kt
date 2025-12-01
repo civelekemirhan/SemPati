@@ -9,16 +9,16 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import com.wexec.sempati.feature.onboarding.OnboardingScreen
-import com.wexec.sempati.navigation.util.AppRoute
+import com.wexec.sempati.navigation.util.OnboardingRoute
 
 fun NavController.navigateToOnboardingScreen(navOptions: NavOptions? = null) {
-    navigate(AppRoute.OnboardingRoute, navOptions)
+    navigate(OnboardingRoute, navOptions)
 }
 
 fun NavGraphBuilder.onBoardingScreen(
     onNavigate: () -> Unit,
 ) {
-    composable<AppRoute.OnboardingRoute>(
+    composable<OnboardingRoute>(
         enterTransition = { fadeIn(animationSpec = tween(1000)) },
         exitTransition = { fadeOut(animationSpec = tween(1000)) },
     ) {
