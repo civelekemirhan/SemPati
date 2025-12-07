@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +47,7 @@ import com.wexec.sempati.feature.auth.component.CustomTextField
 import com.wexec.sempati.ui.theme.colorBackgroundAuthBtn
 import com.wexec.sempati.ui.theme.colorBackgroundWelcome
 import com.wexec.sempati.ui.theme.colorGrayTone
+import com.wexec.sempati.ui.theme.colorOrange
 import com.wexec.sempati.ui.theme.dimensions
 import com.wexec.sempati.ui.theme.robotoFontFamily
 
@@ -50,7 +55,7 @@ import com.wexec.sempati.ui.theme.robotoFontFamily
 @Composable
 fun RegisterScreen(
     onBack: () -> Unit,
-    onRegister: (email: String, phoneNum: String, username: String, password: String, confirmPassword: String) -> Unit,
+    onRegister: (email: String, username: String, password: String, confirmPassword: String, gender: GenderType) -> Unit,
     registerViewModel: RegisterViewModel = hiltViewModel()
 ) {
     val uiState = registerViewModel.uiState.collectAsStateWithLifecycle()
@@ -68,15 +73,15 @@ fun RegisterScreen(
             }
             onRegister(
                 uiDataState.value.email,
-                uiDataState.value.phoneNumber,
                 uiDataState.value.username,
                 uiDataState.value.password,
-                uiDataState.value.confirmPassword
+                uiDataState.value.confirmPassword,
+                uiDataState.value.gender
             )
         },
         onError = { error ->
-            val error = error as UiState.Error<*>
-            error.message?.let {
+            val errorState = error as UiState.Error<*>
+            errorState.message?.let {
                 Log.d("RegisterScreen", it.toString())
                 Toast.makeText(context, it.toString(), Toast.LENGTH_SHORT).show()
             }
@@ -100,6 +105,7 @@ fun RegisterScreen(
             verticalArrangement = Arrangement.Center
         ) {
 
+            // --- HEADER ---
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -152,6 +158,7 @@ fun RegisterScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    // Ad Soyad
                     CustomTextField(
                         value = uiDataState.value.username,
                         placeHolderText = "Ad Soyad Giriniz",
@@ -161,15 +168,7 @@ fun RegisterScreen(
                     )
                     Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
 
-                    CustomTextField(
-                        value = uiDataState.value.phoneNumber,
-                        placeHolderText = "Telefon Numarası Giriniz",
-                        onValueChange = {
-                            registerViewModel.onIntent(RegisterIntent.SetPhoneNumber(it))
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
-
+                    // E-Mail
                     CustomTextField(
                         value = uiDataState.value.email,
                         placeHolderText = "Mail Giriniz",
@@ -179,6 +178,7 @@ fun RegisterScreen(
                     )
                     Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
 
+                    // Şifre
                     CustomTextField(
                         value = uiDataState.value.password,
                         onValueChange = {
@@ -189,6 +189,7 @@ fun RegisterScreen(
                     )
                     Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
 
+                    // Şifre Tekrar
                     CustomTextField(
                         value = uiDataState.value.confirmPassword,
                         onValueChange = {
@@ -197,6 +198,68 @@ fun RegisterScreen(
                         placeHolderText = "Şifreyi Tekrar Giriniz",
                         isPasswordField = true,
                     )
+
+                    Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.Start
+                    ) {
+                        Text(
+                            text = "Cinsiyet",
+                            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                            fontFamily = robotoFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.colorGrayTone
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp), // Öğeler arası boşluk
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            GenderType.values().forEach { gender ->
+                                Row(
+                                    modifier = Modifier
+                                        .wrapContentHeight()
+                                        .selectable(
+                                            selected = (gender == uiDataState.value.gender),
+                                            onClick = {
+                                                registerViewModel.onIntent(
+                                                    RegisterIntent.SetGender(
+                                                        gender
+                                                    )
+                                                )
+                                            },
+                                            role = Role.RadioButton
+                                        )
+                                        .padding(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = (gender == uiDataState.value.gender),
+                                        onClick = null,
+                                        colors = RadioButtonDefaults.colors(
+                                            selectedColor = MaterialTheme.colorScheme.colorOrange,
+                                            unselectedColor = MaterialTheme.colorScheme.colorGrayTone
+                                        )
+                                    )
+                                    Text(
+                                        text = gender.label,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = robotoFontFamily,
+                                            fontWeight = if (gender == uiDataState.value.gender) FontWeight.Bold else FontWeight.Normal
+                                        ),
+                                        modifier = Modifier.padding(start = 4.dp),
+                                        color = if (gender == uiDataState.value.gender) Color.Black else MaterialTheme.colorScheme.colorGrayTone
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    // --- CİNSİYET SEÇİMİ SONU ---
+
                 }
             }
 

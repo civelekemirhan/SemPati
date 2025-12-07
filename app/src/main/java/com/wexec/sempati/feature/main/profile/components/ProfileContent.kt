@@ -1,0 +1,122 @@
+package com.wexec.sempati.feature.main.profile.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.wexec.sempati.R
+import com.wexec.sempati.core.common.model.PetDto
+import com.wexec.sempati.core.common.model.PostItem
+import com.wexec.sempati.ui.theme.robotoFontFamily
+
+@Composable
+fun PaddingTitle(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        fontFamily = robotoFontFamily
+    )
+}
+
+@Composable
+fun PetsLazyRow(pets: List<PetDto>) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        items(pets) { pet ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.width(72.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(70.dp)
+                        .clip(CircleShape)
+                        .border(2.dp, Color(0xFFE0E0E0), CircleShape)
+                        .padding(4.dp)
+                ) {
+                    AsyncImage(
+                        model = pet.profilePictureUrl ?: "",
+                        contentDescription = pet.name,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(Color.LightGray),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = pet.name ?: "Adsız",
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontFamily = robotoFontFamily,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PostGridItem(post: PostItem) {
+    Box(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .background(Color(0xFFF0F0F0))
+            .clickable { }
+    ) {
+        val imageUrl = post.mediaUrls?.firstOrNull() ?: ""
+        AsyncImage(
+            model = imageUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+    }
+}
+
+@Composable
+fun EmptyPostsState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(250.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.catanddogicon),
+            contentDescription = null,
+            tint = Color.LightGray,
+            modifier = Modifier.size(60.dp)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "Henüz gönderi yok.",
+            color = Color.Gray,
+            fontFamily = robotoFontFamily
+        )
+    }
+}

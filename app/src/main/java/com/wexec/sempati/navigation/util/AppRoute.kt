@@ -1,5 +1,6 @@
 package com.wexec.sempati.navigation.util
 
+import com.wexec.sempati.feature.auth.register.GenderType
 import kotlinx.serialization.Serializable
 
 sealed interface AppRoute
@@ -22,7 +23,7 @@ data object ForgotPasswordRoute : AppRoute
 @Serializable
 data class VerificationRoute(
     val email: String,
-    val phoneNum: String? = null,
+    val gender: GenderType? = null,
     val username: String? = null,
     val password: String? = null,
     val confirmPassword: String? = null,
@@ -51,3 +52,6 @@ data object ChatRoute : AppRoute
 
 @Serializable
 data object ProfileRoute : AppRoute
+
+@Serializable
+data object AddPetRoute : AppRoute

@@ -16,7 +16,7 @@ fun <T> ApiResponse<T>.toBaseResponse(): BaseResponse<T> {
         code == StatusCodeConstant.SUCCESS_CODE && payload == null -> {
             BaseResponse.Error(
                 BaseError.UndefinedError(
-                    errorCode = code,
+                    status = code,
                     message = "Payload is null",
                     internalCode = "Payload is null"
                 )
@@ -54,55 +54,55 @@ private fun mapStatusCodeToError(internalCode: String, message: String, errorCod
         StatusCodeConstant.BAD_REQUEST_CODE -> BaseError.BadRequestError(
             internalCode = internalCode,
             message = message,
-            errorCode = errorCode
+            status = errorCode
         )
 
         StatusCodeConstant.UNAUTHORIZED_CODE -> BaseError.UnauthorizedError(
             internalCode = internalCode,
             message = message,
-            errorCode = errorCode
+            status = errorCode
         )
 
         StatusCodeConstant.FORBIDDEN_CODE -> BaseError.ForbiddenError(
             internalCode = internalCode,
             message = message,
-            errorCode = errorCode
+            status = errorCode
         )
 
         StatusCodeConstant.NOT_FOUND_CODE -> BaseError.NotFoundError(
             internalCode = internalCode,
             message = message,
-            errorCode = errorCode
+            status = errorCode
         )
 
         StatusCodeConstant.INTERNAL_SERVER_ERROR_CODE -> BaseError.InternalServerError(
             internalCode = internalCode,
             message = message,
-            errorCode = errorCode
+            status = errorCode
         )
 
         StatusCodeConstant.BAD_GATEWAY_CODE -> BaseError.BadGatewayError(
             internalCode = internalCode,
             message = message,
-            errorCode = errorCode
+            status = errorCode
         )
 
         StatusCodeConstant.SERVICE_UNAVAILABLE_CODE -> BaseError.ServiceUnavailableError(
             internalCode = internalCode,
             message = message,
-            errorCode = errorCode
+            status = errorCode
         )
 
         StatusCodeConstant.GATEWAY_TIMEOUT_CODE -> BaseError.GatewayTimeoutError(
             internalCode = internalCode,
             message = message,
-            errorCode = errorCode
+            status = errorCode
         )
 
         else -> BaseError.UndefinedError(
             internalCode = internalCode,
             message = message,
-            errorCode = errorCode
+            status = errorCode
         )
     }
 }

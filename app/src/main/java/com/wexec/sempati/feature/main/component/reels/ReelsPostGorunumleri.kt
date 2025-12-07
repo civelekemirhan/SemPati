@@ -23,7 +23,6 @@ import com.wexec.sempati.R
 import com.wexec.sempati.feature.main.component.data.*
 import kotlin.math.absoluteValue // Gerekli import
 
-// Ortak Reel Arkaplan Görselini Sunar (Şimdi birden fazla resim alıyor)
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ReelBackground(imageUrls: List<String>, content: @Composable BoxScope.() -> Unit) {
@@ -33,7 +32,6 @@ fun ReelBackground(imageUrls: List<String>, content: @Composable BoxScope.() -> 
         .fillMaxSize()
         .background(Color.Black)) {
 
-        // YATAY KAYDIRILABİLİR GALERİ
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize()
@@ -44,7 +42,6 @@ fun ReelBackground(imageUrls: List<String>, content: @Composable BoxScope.() -> 
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        // Sayfa geçişlerine hafif perspektif efekti ekler
                         val pageOffset = (
                                 (pagerState.currentPage - page) + pagerState
                                     .currentPageOffsetFraction
@@ -56,11 +53,10 @@ fun ReelBackground(imageUrls: List<String>, content: @Composable BoxScope.() -> 
                         )
                     },
                 contentScale = ContentScale.Crop,
-                alpha = 0.8f // Hafif karartma
+                alpha = 0.8f
             )
         }
 
-        // GÖSTERGE NOKTALARI (Birden fazla resim varsa)
         if (imageUrls.size > 1) {
             Row(
                 Modifier
@@ -89,16 +85,12 @@ fun ReelBackground(imageUrls: List<String>, content: @Composable BoxScope.() -> 
     }
 }
 
-// ------------------------
-// 1. KAYIP İLANI İÇİN ÖZEL REELS LAYOUT
-// ------------------------
 @Composable
 fun LostPostReelLayout(post: LostPost) {
-    ReelBackground(imageUrls = post.imageUrls) { // GÜNCELLENDİ: List<String> kullanılır
+    ReelBackground(imageUrls = post.imageUrls) {
 
         TvLogoOnly(text = "KAYIP İLANI")
 
-        // Alt Bilgi İçeriği
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -129,16 +121,12 @@ fun LostPostReelLayout(post: LostPost) {
     }
 }
 
-// ------------------------
-// 2. SAHİPLENDİRME İLANI İÇİN ÖZEL REELS LAYOUT
-// ------------------------
 @Composable
 fun AdoptionPostReelLayout(post: AdoptionPost) {
-    ReelBackground(imageUrls = post.imageUrls) { // GÜNCELLENDİ: List<String> kullanılır
+    ReelBackground(imageUrls = post.imageUrls) {
 
         TvLogoOnly(text = "SAHİPLEN")
 
-        // Alt Bilgi İçeriği
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -171,16 +159,12 @@ fun AdoptionPostReelLayout(post: AdoptionPost) {
     }
 }
 
-// ------------------------
-// 3. BAKICI İSTEĞİ İÇİN ÖZEL REELS LAYOUT
-// ------------------------
 @Composable
 fun CaretakerPostReelLayout(post: CaretakerRequestPost) {
-    ReelBackground(imageUrls = post.imageUrls) { // GÜNCELLENDİ: List<String> kullanılır
+    ReelBackground(imageUrls = post.imageUrls) {
 
         TvLogoOnly(text = "BAKICI İSTEĞİ")
 
-        // Alt Bilgi İçeriği
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -198,8 +182,6 @@ fun CaretakerPostReelLayout(post: CaretakerRequestPost) {
                 )
             )
         }
-
-        // Sağdaki Aksiyon Butonları
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -218,11 +200,10 @@ fun CaretakerPostReelLayout(post: CaretakerRequestPost) {
 // ------------------------
 @Composable
 fun StandartPostReelLayout(post: StandartPost) {
-    ReelBackground(imageUrls = post.imageUrls) { // GÜNCELLENDİ: List<String> kullanılır
+    ReelBackground(imageUrls = post.imageUrls) {
 
-        TvLogoOnly() // Varsayılan logo
+        TvLogoOnly()
 
-        // Alt Bilgi İçeriği
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -235,7 +216,6 @@ fun StandartPostReelLayout(post: StandartPost) {
             )
         }
 
-        // Sağdaki Aksiyon Butonları
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)

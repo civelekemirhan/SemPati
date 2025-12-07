@@ -6,6 +6,6 @@ sealed class RegisterIntent {
     data class SetConfirmPassword(val confirmPassword: String) : RegisterIntent()
     data class SetEmail(val email: String) : RegisterIntent()
 
-    data class SetPhoneNumber(val phoneNumber: String) : RegisterIntent()
+    data class SetGender(val gender: GenderType) : RegisterIntent()
     object Register : RegisterIntent()
 }

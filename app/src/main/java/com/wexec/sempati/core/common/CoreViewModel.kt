@@ -3,6 +3,7 @@ package com.wexec.sempati.core.common
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wexec.sempati.core.common.data.BaseError
+import com.wexec.sempati.core.common.data.InternalCodeConstants
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,7 +40,7 @@ abstract class CoreViewModel<STATE, INTENT>(
     suspend fun errorHandling(error: BaseError) {
         val uiState = when (error) {
             is BaseError.UndefinedError -> UiState.Error(message = error.message)
-            else -> UiState.Error(code = error.errorCode ?: -1, message = error.message)
+            else -> UiState.Error(code = error.status ?: -1, message = error.message)
         }
         updateUiState(uiState)
     }

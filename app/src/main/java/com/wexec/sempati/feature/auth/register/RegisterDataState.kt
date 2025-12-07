@@ -5,5 +5,5 @@ data class RegisterDataState(
     val password: String = "",
     val confirmPassword: String = "",
     val email: String = "",
-    val phoneNumber: String = ""
+    val gender: GenderType = GenderType.PREFER_NOT_SAY,
 )
