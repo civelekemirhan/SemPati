@@ -11,12 +11,12 @@ sealed interface Post {
     val description: String
     val postType: PostType
 
-    enum class PostType {
+    enum class PostType(val type: String) {
 
-        LOST_POST,
-        ADOPTION_POST,
-        CARETAKER_REQUEST,
-        STANDART_POST
+        LOST_POST("LOST"),
+        ADOPTION_POST("ADOPTION"),
+        CARETAKER_REQUEST("CARETAKER"),
+        STANDART_POST("NORMAL")
     }
 }
 

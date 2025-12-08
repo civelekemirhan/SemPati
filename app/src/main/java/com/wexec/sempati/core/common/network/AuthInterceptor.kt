@@ -1,5 +1,6 @@
 package com.wexec.sempati.core.common.network
 
+import android.util.Log
 import com.wexec.sempati.core.common.data.DataStoreManager
 import com.wexec.sempati.core.common.util.ApiConstants
 import kotlinx.coroutines.flow.first
@@ -15,7 +16,7 @@ class AuthInterceptor @Inject constructor(
         val request = chain.request()
         val url = request.url.toString()
 
-
+        // Login/Register isteklerine token ekleme
         if (url.contains(ApiConstants.Auth.LOGIN) ||
             url.contains(ApiConstants.Auth.REGISTER) ||
             url.contains(ApiConstants.Auth.REFRESH_TOKEN) ||
@@ -25,7 +26,14 @@ class AuthInterceptor @Inject constructor(
             return chain.proceed(request)
         }
 
-        val token = runBlocking { dataStoreManager.getAccessToken.first() }
+        // Token'ı senkron olarak al
+        val token = runBlocking {
+            try {
+                dataStoreManager.getAccessToken.first()
+            } catch (e: Exception) {
+                null
+            }
+        }
 
         return if (!token.isNullOrEmpty()) {
             val newRequest = request.newBuilder()
@@ -33,6 +41,7 @@ class AuthInterceptor @Inject constructor(
                 .build()
             chain.proceed(newRequest)
         } else {
+            Log.e("AUTH", "Token bulunamadı! 403 Hatası Muhtemel. URL: $url")
             chain.proceed(request)
         }
     }

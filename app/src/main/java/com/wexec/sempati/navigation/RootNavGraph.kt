@@ -6,8 +6,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.wexec.sempati.feature.auth.authNavigation
 import com.wexec.sempati.feature.main.MainScreen
+import com.wexec.sempati.feature.main.addpet.AddPetScreen
 import com.wexec.sempati.feature.onboarding.navigation.onBoardingScreen
 import com.wexec.sempati.feature.splash.navigation.splashScreen
+import com.wexec.sempati.navigation.util.AddPetRoute
 import com.wexec.sempati.navigation.util.LoginRoute
 import com.wexec.sempati.navigation.util.MainGraph
 import com.wexec.sempati.navigation.util.OnboardingRoute
@@ -50,7 +52,13 @@ fun SetupNavGraph(
         authNavigation(navController)
 
         composable<MainGraph> {
-            MainScreen()
+            MainScreen(navController)
+        }
+
+        composable<AddPetRoute> {
+            AddPetScreen(
+                onBackClick = { navController.popBackStack() },
+            )
         }
     }
 }

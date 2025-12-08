@@ -11,7 +11,7 @@ abstract class CoreRepository {
                 BaseError.UndefinedError(
                     message = e.message ?: "Unknown Error",
                     internalCode = "Unknown Error",
-                    errorCode = 0
+                    status = 0
                 )
             )
         }

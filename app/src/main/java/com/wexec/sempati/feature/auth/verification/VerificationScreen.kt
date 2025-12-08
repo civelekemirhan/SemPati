@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.feature.auth.component.CustomButton
+import com.wexec.sempati.feature.auth.register.GenderType
 import com.wexec.sempati.ui.theme.colorBackgroundAuthBtn
 import com.wexec.sempati.ui.theme.colorBackgroundWelcome
 import com.wexec.sempati.ui.theme.colorGrayTone
@@ -55,7 +56,7 @@ import com.wexec.sempati.ui.theme.robotoFontFamily
 @Composable
 fun VerificationScreen(
     email: String?,
-    phoneNum: String?,
+    gender: GenderType?,
     username: String?,
     password: String?,
     confirmPassword: String?,
@@ -192,7 +193,7 @@ fun VerificationScreen(
                             verificationViewModel.onIntent(
                                 VerificationIntent.Resend(
                                     email = email,
-                                    phoneNum = phoneNum,
+                                    gender = gender,
                                     username = username,
                                     password = password,
                                     confirmPassword = confirmPassword,

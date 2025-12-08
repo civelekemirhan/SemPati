@@ -26,13 +26,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.wexec.sempati.R
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.ExperimentalFoundationApi
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AdoptionPostItem(
     profileImage: Int = R.drawable.ic_launcher_foreground,
     userName: String = "Emirhan Civelek",
     animalName: String = "Fido",
-    postImageUrl: String = "",
+    mediaUrls: List<String> = emptyList(), // Changed
     adoptionDescription: String = "Sevimli ve çocuklarla uyumlu bir köpek.",
     animalAge: String = "2 yaş",
     animalBreed: String = "Labrador",
@@ -50,7 +54,6 @@ fun AdoptionPostItem(
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -102,8 +105,8 @@ fun AdoptionPostItem(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-
-            if (postImageUrl.isNotEmpty()) {
+            if (mediaUrls.isNotEmpty()) {
+                val pagerState = rememberPagerState { mediaUrls.size }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -111,12 +114,17 @@ fun AdoptionPostItem(
                         .clip(RoundedCornerShape(16.dp))
                         .clickable { onAnimalClick() }
                 ) {
-                    AsyncImage(
-                        model = postImageUrl,
-                        contentDescription = null,
+                    HorizontalPager(
+                        state = pagerState,
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
+                    ) { page ->
+                        AsyncImage(
+                            model = mediaUrls[page],
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
 
                     Text(
                         text = "SAHİPLENDİRİLİYOR",
@@ -137,12 +145,34 @@ fun AdoptionPostItem(
                             )
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
+
+                    // Pager Indicator
+                    if (mediaUrls.size > 1) {
+                        Row(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            repeat(mediaUrls.size) { iteration ->
+                                val color =
+                                    if (pagerState.currentPage == iteration) MaterialTheme.colorScheme.primary else Color.LightGray
+                                Box(
+                                    modifier = Modifier
+                                        .padding(2.dp)
+                                        .clip(CircleShape)
+                                        .background(color)
+                                        .size(8.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Açıklama Metni (Hayvan Adı Vurgulu)
+            // Açıklama Metni
             Text(
                 text = buildAnnotatedString {
                     withStyle(
@@ -161,7 +191,7 @@ fun AdoptionPostItem(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Özellikler (Yaş, Cins, Aşı, Kısırlaştırma)
+            // Özellikler
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -175,7 +205,6 @@ fun AdoptionPostItem(
     }
 }
 
-// Ortak Özellik Gösterim Bileşeni
 @Composable
 fun FeatureItem(iconId: Int, text: String) {
     Row(
@@ -197,7 +226,10 @@ fun FeatureItem(iconId: Int, text: String) {
 fun PreviewAdoptionPostItem() {
     AdoptionPostItem(
         animalName = "Fido",
-        postImageUrl = "https://picsum.photos/id/219/800/1200",
+        mediaUrls = listOf(
+            "https://picsum.photos/id/219/800/1200",
+            "https://picsum.photos/id/220/800/1200"
+        ),
         adoptionDescription = "Sevimli ve çocuklarla uyumlu bir köpek.",
         animalAge = "2 yaş",
         animalBreed = "Labrador",

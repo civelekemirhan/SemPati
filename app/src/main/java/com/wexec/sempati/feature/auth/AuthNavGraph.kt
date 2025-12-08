@@ -53,11 +53,11 @@ fun NavGraphBuilder.authNavigation(
                     popUpTo(LoginRoute) { inclusive = true }
                 }
             },
-            onRegister = { email, phoneNum, username, password, confirmPassword ->
+            onRegister = { email, username, password, confirmPassword, gender ->
                 navController.navigate(
                     VerificationRoute(
                         email = email,
-                        phoneNum = phoneNum,
+                        gender = gender,
                         username = username,
                         password = password,
                         confirmPassword = confirmPassword,
@@ -77,7 +77,7 @@ fun NavGraphBuilder.authNavigation(
                 navController.navigate(
                     VerificationRoute(
                         email = email,
-                        phoneNum = null,
+                        gender = null,
                         username = null,
                         password = null,
                         confirmPassword = null,
@@ -96,7 +96,7 @@ fun NavGraphBuilder.authNavigation(
         val route = backStackEntry.toRoute<VerificationRoute>()
         VerificationScreen(
             email = route.email,
-            phoneNum = route.phoneNum,
+            gender = route.gender,
             username = route.username,
             password = route.password,
             confirmPassword = route.confirmPassword,

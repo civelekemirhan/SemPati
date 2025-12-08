@@ -24,13 +24,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.wexec.sempati.R
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.ExperimentalFoundationApi
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DiscoveryLostPostItem(
     profileImage: Int = R.drawable.ic_launcher_foreground,
     userName: String = "Emirhan Civelek",
     animalName: String = "Fido",
-    postImageUrl: String = "",
+    mediaUrls: List<String> = emptyList(),
     description: String = "En son Gebze Merkez’de görüldü.",
     onDmClick: () -> Unit = {},
     onAnimalClick: () -> Unit = {}
@@ -45,7 +49,7 @@ fun DiscoveryLostPostItem(
     ) {
         Column {
 
-            // Header (Profil ve İletişim Butonu)
+            // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -74,7 +78,7 @@ fun DiscoveryLostPostItem(
                     modifier = Modifier
                         .clickable { onDmClick() }
                         .background(
-                            color = Color(0xFFFFA726), // turuncu ton
+                            color = Color(0xFFFFA726),
                             shape = RoundedCornerShape(20.dp)
                         )
                         .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -94,8 +98,9 @@ fun DiscoveryLostPostItem(
                 }
             }
 
-            // Post Görseli ve KAYIP Etiketi
-            if (postImageUrl.isNotEmpty()) {
+            // Post Görseli - HorizontalPager ve KAYIP Etiketi
+            if (mediaUrls.isNotEmpty()) {
+                val pagerState = rememberPagerState { mediaUrls.size }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -103,12 +108,17 @@ fun DiscoveryLostPostItem(
                         .clip(RoundedCornerShape(16.dp))
                         .clickable { onAnimalClick() }
                 ) {
-                    AsyncImage(
-                        model = postImageUrl,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        AsyncImage(
+                            model = mediaUrls[page],
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
 
                     Text(
                         text = "KAYIP",
@@ -124,6 +134,28 @@ fun DiscoveryLostPostItem(
                             )
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
+
+                    // Pager Indicator
+                    if (mediaUrls.size > 1) {
+                        Row(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            repeat(mediaUrls.size) { iteration ->
+                                val color =
+                                    if (pagerState.currentPage == iteration) MaterialTheme.colorScheme.primary else Color.LightGray
+                                Box(
+                                    modifier = Modifier
+                                        .padding(2.dp)
+                                        .clip(CircleShape)
+                                        .background(color)
+                                        .size(8.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -159,6 +191,9 @@ fun DiscoveryLostPostItem(
 fun PreviewDiscoveryLostPostItem() {
     DiscoveryLostPostItem(
         animalName = "Fido",
-        postImageUrl = "https://picsum.photos/id/237/800/1200",
+        mediaUrls = listOf(
+            "https://picsum.photos/id/237/800/1200",
+            "https://picsum.photos/id/238/800/1200"
+        ),
     )
 }

@@ -46,9 +46,7 @@ fun SplashScreen(
         if (isMinDelayPassed) {
             when (destination) {
                 SplashDestination.Loading -> {
-
                 }
-
                 SplashDestination.Onboarding -> onNavigateToOnboarding()
                 SplashDestination.Login -> onNavigateToLogin()
                 SplashDestination.Main -> onNavigateToMain()

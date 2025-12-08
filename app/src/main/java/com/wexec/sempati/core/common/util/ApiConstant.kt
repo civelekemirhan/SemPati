@@ -42,7 +42,7 @@ object ApiConstants {
 
         const val UPLOAD = "api/v1/chat/upload"
 
-        const val SUBSCRIBE_QUEUE = "/user/queue/messages" // Burayı dinle
-        const val PUBLISH_DESTINATION = "/app/chat"        // Buraya mesaj at
+        const val SUBSCRIBE_QUEUE = "/user/queue/messages"
+        const val PUBLISH_DESTINATION = "/app/chat"
     }
 }

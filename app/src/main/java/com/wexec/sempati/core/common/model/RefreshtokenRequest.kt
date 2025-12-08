@@ -5,5 +5,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class RefreshTokenRequest(
-    @SerialName("refreshToken") val refreshToken: String
+    @SerialName("token") val token: String
 )

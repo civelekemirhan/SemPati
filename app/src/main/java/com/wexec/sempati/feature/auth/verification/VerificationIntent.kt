@@ -1,5 +1,7 @@
 package com.wexec.sempati.feature.auth.verification
 
+import com.wexec.sempati.feature.auth.register.GenderType
+
 sealed class VerificationIntent {
 
     data class VerificationCodeChange(val code: String) : VerificationIntent()
@@ -7,7 +9,7 @@ sealed class VerificationIntent {
 
     data class Resend(
         val email: String?,
-        val phoneNum: String?,
+        val gender: GenderType?,
         val username: String?,
         val password: String?,
         val confirmPassword: String?,

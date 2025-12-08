@@ -1,5 +1,6 @@
 package com.wexec.sempati.core.common.model
 
+import com.wexec.sempati.feature.auth.register.GenderType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -14,5 +15,5 @@ data class RegisterRequest(
     @SerialName("email")
     val email: String,
     @SerialName("phoneNumber")
-    val phoneNumber: String
+    val gender: GenderType
 )

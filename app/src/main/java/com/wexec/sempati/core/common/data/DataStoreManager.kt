@@ -1,6 +1,7 @@
 package com.wexec.sempati.core.common.data
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -19,8 +20,12 @@ class DataStoreManager @Inject constructor(
         private val REFRESH_TOKEN_KEY = stringPreferencesKey("refresh_token")
         private val IS_ONBOARDING_SEEN_KEY = booleanPreferencesKey("is_onboarding_seen")
         private val USER_DATA_KEY = stringPreferencesKey("user_data_cache")
+
+        // ✅ YENİ: Beni Hatırla Tercihi
+        private val REMEMBER_ME_KEY = booleanPreferencesKey("remember_me")
     }
 
+    // --- Onboarding ---
     val isOnboardingSeen: Flow<Boolean> = context.dataStore.data.map {
         it[IS_ONBOARDING_SEEN_KEY] ?: false
     }
@@ -29,6 +34,7 @@ class DataStoreManager @Inject constructor(
         context.dataStore.edit { it[IS_ONBOARDING_SEEN_KEY] = true }
     }
 
+    // --- Tokens ---
     val getAccessToken: Flow<String?> = context.dataStore.data.map { it[ACCESS_TOKEN_KEY] }
     val getRefreshToken: Flow<String?> = context.dataStore.data.map { it[REFRESH_TOKEN_KEY] }
 
@@ -39,12 +45,21 @@ class DataStoreManager @Inject constructor(
         }
     }
 
+    val getRememberMe: Flow<Boolean> = context.dataStore.data.map {
+        it[REMEMBER_ME_KEY] ?: false
+    }
+
+    suspend fun saveRememberMe(isRemember: Boolean) {
+        context.dataStore.edit {
+            it[REMEMBER_ME_KEY] = isRemember
+        }
+    }
     suspend fun clearAll() {
         context.dataStore.edit {
             it.remove(ACCESS_TOKEN_KEY)
             it.remove(REFRESH_TOKEN_KEY)
             it.remove(USER_DATA_KEY)
-            // Onboarding'i silmiyoruz, o cihazda bir kere görülür.
+            it.remove(REMEMBER_ME_KEY)
         }
     }
 }

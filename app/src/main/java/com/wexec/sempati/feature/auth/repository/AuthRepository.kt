@@ -7,6 +7,7 @@ import com.wexec.sempati.core.common.model.VerifiyResetCodeRequest
 import com.wexec.sempati.core.common.model.VerifyResetCodeResponse
 import com.wexec.sempati.core.common.model.VerifyResetPassRequest
 import com.wexec.sempati.feature.auth.login.LoginResponse
+import com.wexec.sempati.feature.auth.register.GenderType
 
 interface AuthRepository {
 
@@ -16,7 +17,7 @@ interface AuthRepository {
         password: String,
         confirmPassword: String,
         email: String,
-        phoneNumber: String
+        gender: GenderType
     ): BaseResponse<String>
 
     suspend fun verify(email: String, code: String): BaseResponse<LoginResponse>

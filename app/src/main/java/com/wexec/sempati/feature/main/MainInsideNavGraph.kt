@@ -11,24 +11,31 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.wexec.sempati.feature.main.discovery.DiscoveryScreen
+import com.wexec.sempati.feature.main.profile.ProfileScreen
+import com.wexec.sempati.navigation.util.AddPetRoute
 import com.wexec.sempati.navigation.util.AddPostRoute
 import com.wexec.sempati.navigation.util.ChatRoute
 import com.wexec.sempati.navigation.util.DiscoveryRoute
+import com.wexec.sempati.navigation.util.LoginRoute
+import com.wexec.sempati.navigation.util.MainGraph
 import com.wexec.sempati.navigation.util.MapRoute
 import com.wexec.sempati.navigation.util.ProfileRoute
+import com.wexec.sempati.navigation.util.SplashRoute
 
 @Composable
-fun MainInsideNavGraph(navController: NavHostController, innerPadding: PaddingValues) {
+fun MainInsideNavGraph(
+    navController: NavHostController,
+    mainNavController: NavHostController,
+    innerPadding: PaddingValues
+) {
     NavHost(
         navController = navController,
         startDestination = DiscoveryRoute,
         modifier = Modifier.padding(innerPadding)
     ) {
         composable<DiscoveryRoute> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) { Text("Keşfet Ekranı") }
+            DiscoveryScreen()
         }
         composable<MapRoute> {
             Box(
@@ -50,11 +57,16 @@ fun MainInsideNavGraph(navController: NavHostController, innerPadding: PaddingVa
             ) { Text("Chat Ekranı") }
         }
         composable<ProfileRoute> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) { Text("Profile Ekranı") }
-
+            ProfileScreen(
+                onLogoutClick = {
+                    mainNavController.navigate(LoginRoute) {
+                        popUpTo(MainGraph) { inclusive = true }
+                    }
+                },
+                onAddPet = {
+                    mainNavController.navigate(AddPetRoute)
+                }
+            )
         }
     }
 }

@@ -7,7 +7,7 @@ data class Post(
     val title: String,
     val content: String,
     val author: String,
-    val badges: List<String>, //BadgeType
+    val badges: List<String>,
     val date: String,
     val likes: Int,
     val comments: List<Comment>

@@ -7,6 +7,7 @@ import com.wexec.sempati.core.common.UiState.Idle
 import com.wexec.sempati.core.common.UiState.Loading
 import com.wexec.sempati.core.common.UiState.Success
 import com.wexec.sempati.core.common.data.BaseResponse
+import com.wexec.sempati.core.common.data.DataStoreManager
 import com.wexec.sempati.core.common.model.ForgotPasswordRequest
 import com.wexec.sempati.core.common.model.VerifiyResetCodeRequest
 import com.wexec.sempati.feature.auth.repository.AuthRepository
@@ -18,7 +19,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class VerificationViewModel @Inject constructor(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val dataStoreManager: DataStoreManager
 ) : CoreViewModel<VerificationDataState, VerificationIntent>(
     initialState = VerificationDataState()
 ) {
@@ -55,6 +57,11 @@ class VerificationViewModel @Inject constructor(
             when (response) {
                 is BaseResponse.Success -> {
                     timerJob?.cancel()
+                    dataStoreManager.saveTokens(
+                        response.data.accessToken,
+                        response.data.refreshToken
+                    )
+                    dataStoreManager.saveRememberMe(false)
                     updateUiState(
                         Success(
                             response.data,
@@ -115,7 +122,7 @@ class VerificationViewModel @Inject constructor(
             if (intent.email == null ||
                 intent.confirmPassword == null ||
                 intent.password == null ||
-                intent.phoneNum == null ||
+                intent.gender == null ||
                 intent.username == null
             ) {
                 updateUiState(UiState.Error(message = "Tüm Alanları Doldurunuz."))
@@ -126,7 +133,7 @@ class VerificationViewModel @Inject constructor(
                 password = intent.password,
                 confirmPassword = intent.confirmPassword,
                 email = intent.email,
-                phoneNumber = intent.phoneNum
+                gender = intent.gender
             )
 
             when (response) {

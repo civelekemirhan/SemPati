@@ -26,7 +26,7 @@ class RegisterViewModel @Inject constructor(private val registerRepository: Auth
                         password = uiDataState.value.password,
                         confirmPassword = uiDataState.value.confirmPassword,
                         email = uiDataState.value.email,
-                        phoneNumber = uiDataState.value.phoneNumber
+                        gender = uiDataState.value.gender
                     )
                     when (response) {
                         is BaseResponse.Success -> {
@@ -63,9 +63,9 @@ class RegisterViewModel @Inject constructor(private val registerRepository: Auth
                 }
             }
 
-            is RegisterIntent.SetPhoneNumber -> {
+            is RegisterIntent.SetGender -> {
                 updateState {
-                    copy(phoneNumber = intent.phoneNumber)
+                    copy(gender = intent.gender)
                 }
             }
         }

@@ -13,6 +13,7 @@ import com.wexec.sempati.core.common.model.VerifiyResetCodeRequest
 import com.wexec.sempati.core.common.model.VerifyResetCodeResponse
 import com.wexec.sempati.core.common.model.VerifyResetPassRequest
 import com.wexec.sempati.feature.auth.login.LoginResponse
+import com.wexec.sempati.feature.auth.register.GenderType
 import javax.inject.Inject
 
 class AuthRepositoryImpl @Inject constructor(
@@ -35,7 +36,7 @@ class AuthRepositoryImpl @Inject constructor(
         password: String,
         confirmPassword: String,
         email: String,
-        phoneNumber: String
+        gender: GenderType
     ): BaseResponse<String> {
         return safeApiCall {
             authApiService.register(
@@ -44,7 +45,7 @@ class AuthRepositoryImpl @Inject constructor(
                     password,
                     confirmPassword,
                     email,
-                    phoneNumber
+                    gender
                 )
             )
         }

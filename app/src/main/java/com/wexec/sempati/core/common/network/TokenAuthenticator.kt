@@ -1,5 +1,6 @@
 package com.wexec.sempati.core.common.network
 
+import android.util.Log
 import com.wexec.sempati.core.common.api.AuthApiService
 import com.wexec.sempati.core.common.data.DataStoreManager
 import com.wexec.sempati.core.common.model.RefreshTokenRequest
@@ -18,10 +19,17 @@ class TokenAuthenticator @Inject constructor(
 ) : Authenticator {
 
     override fun authenticate(route: Route?, response: Response): Request? {
+        // 1. Güvenlik Kilidi: Eğer 3 kere denediysek ve hala 401 alıyorsak vazgeç.
         if (response.responseCount >= 3) return null
 
         return runBlocking {
+            if (response.request.url.toString().contains("auth/refresh-token")) {
+                dataStoreManager.clearAll()
+                return@runBlocking null
+            }
+
             val refreshToken = dataStoreManager.getRefreshToken.first()
+            Log.d("TOKEN_AUTH", "Refresh Token: ${refreshToken?.take(20)}...") // İlk 20 karakter
 
             if (refreshToken.isNullOrEmpty()) {
                 return@runBlocking null

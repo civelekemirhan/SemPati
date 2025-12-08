@@ -43,13 +43,14 @@ class LoginViewModel @Inject constructor(
                     )
                     when (response) {
                         is BaseResponse.Success -> {
-                            updateUiState(Success(response.data, "Login Success"))
-                            if (uiDataState.value.rememberMe) {
-                                dataStoreManager.saveTokens(
-                                    response.data.accessToken,
-                                    response.data.refreshToken
-                                )
-                            }
+                            dataStoreManager.saveTokens(
+                                response.data.accessToken,
+                                response.data.refreshToken
+                            )
+
+                            dataStoreManager.saveRememberMe(uiDataState.value.rememberMe)
+
+                            updateUiState(Success(response.data, "Giriş Başarılı"))
                         }
                         is BaseResponse.Error -> {
                             errorHandling(response.error)
