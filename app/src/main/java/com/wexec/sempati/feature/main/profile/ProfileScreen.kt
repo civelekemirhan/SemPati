@@ -88,7 +88,7 @@ fun ProfileScreen(
 
         if (uiState.value is UiState.Loading && uiDataState.value.userName.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color(0xFFFFA726))
+                CircularProgressIndicator(color = Color(0xFF00B894))
             }
         } else {
             PullToRefreshBox(

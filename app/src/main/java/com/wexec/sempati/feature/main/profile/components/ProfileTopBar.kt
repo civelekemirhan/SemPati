@@ -86,7 +86,7 @@ fun AnimatedTopBar(
                 Icon(
                     imageVector = Icons.Default.AddCircle,
                     contentDescription = "Pet Ekle",
-                    tint = Color(0xFFFFA726),
+                    tint = Color(0xFF8668D9),
                     modifier = Modifier.size(28.dp)
                 )
             }

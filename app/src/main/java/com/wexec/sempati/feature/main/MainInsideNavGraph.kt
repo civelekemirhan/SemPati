@@ -22,6 +22,7 @@ import com.wexec.sempati.navigation.util.MainGraph
 import com.wexec.sempati.navigation.util.MapRoute
 import com.wexec.sempati.navigation.util.ProfileRoute
 import com.wexec.sempati.navigation.util.SplashRoute
+import com.wexec.sempati.feature.main.addpost.AddPostScreen // 🚨 BU SATIRI EKLEYİN
 
 @Composable
 fun MainInsideNavGraph(
@@ -44,11 +45,7 @@ fun MainInsideNavGraph(
             ) { Text("Map Ekranı") }
         }
         composable<AddPostRoute> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) { Text("AddPost Ekranı") }
-
+            AddPostScreen(navController = navController)
         }
         composable<ChatRoute> {
             Box(
