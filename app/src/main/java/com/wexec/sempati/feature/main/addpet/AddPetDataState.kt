@@ -8,4 +8,6 @@ data class AddPetDataState(
     val petBreed: String = "",
     val petProfilePictureUrl: String = "",
     val isNeutered: Boolean = false,
+    val isSaving: Boolean = false,
+    val saveSuccessful: Boolean = false
 )
