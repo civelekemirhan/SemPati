@@ -11,5 +11,5 @@ enum class UserIcon(val iconResId: Int, val displayName: String) {
     ICON5(R.drawable.avatar_female_1, "ICON5"),
     ICON6(R.drawable.avatar_female_2, "ICON6"),
     ICON7(R.drawable.avatar_female_3, "ICON7"),
-    ICON8(R.drawable.avatar_female_4, "ICON")
+    ICON8(R.drawable.avatar_female_4, "ICON8")
 }
