@@ -24,6 +24,8 @@ android {
 
     val prodUrl: String = localProps.getProperty("BASE_URL", "https://api.prod.com/")
     val localUrl: String = localProps.getProperty("LOCAL_URL", "http://10.0.2.2:8080/")
+    val mapsKey: String = localProps.getProperty("MAPS_API_KEY", "")
+
 
     defaultConfig {
         applicationId = "com.wexec.sempati"
@@ -38,11 +40,15 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "BASE_URL", "\"$localUrl\"")
+            buildConfigField("String", "MAPS_API_KEY", "\"$mapsKey\"")
+
         }
         release {
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             buildConfigField("String", "BASE_URL", "\"$prodUrl\"")
+            buildConfigField("String", "MAPS_API_KEY", "\"$mapsKey\"")
+
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -112,4 +118,15 @@ dependencies {
     releaseImplementation("com.github.chuckerteam.chucker:library-no-op:4.2.0")
 
     implementation("com.airbnb.android:lottie-compose:6.3.0")
+
+
+    implementation("com.google.android.gms:play-services-location:21.0.1")
+
+    implementation("com.google.maps.android:maps-compose:4.3.0")
+    implementation("com.google.android.gms:play-services-maps:18.2.0")
+
+    implementation("com.google.android.libraries.places:places:3.3.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+    implementation("com.google.accompanist:accompanist-permissions:0.34.0")
+
 }

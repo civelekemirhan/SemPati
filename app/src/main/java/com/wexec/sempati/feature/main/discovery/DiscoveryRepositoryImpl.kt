@@ -12,10 +12,11 @@ class DiscoveryRepositoryImpl @Inject constructor(
     override suspend fun getAllPost(
         page: Int,
         size: Int,
-        type: String?
+        type: String?,
+        seed: String?
     ): BaseResponse<PostPayload> {
         return safeApiCall {
-            discoveryApiService.getAllPost(page, size, type)
+            discoveryApiService.getAllPost(page, size, type, seed)
         }
     }
 

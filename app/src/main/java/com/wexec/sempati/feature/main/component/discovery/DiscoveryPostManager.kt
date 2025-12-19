@@ -47,7 +47,7 @@ object DiscoveryPostManager {
                     description = description,
                     likeCount = (post.likeCount ?: 0).toString(),
                     commentCount = (post.comments?.size ?: 0).toString(),
-                    isLiked = false, // Post modelinde isLiked varsa buraya ekle
+                    isLiked = false,
                     onProfileClick = { post.user?.id?.let { onProfileClick(it) } },
                     onLikeClick = { post.id?.let { onLikeClick(it) } },
                     onCommentClick = { post.id?.let { onCommentClick(it) } }
