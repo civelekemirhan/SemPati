@@ -25,6 +25,9 @@ object ApiConstants {
 
     object User {
         const val ME = "api/v1/users/me"
+        const val PATCH_ME = "api/v1/users/me"
+
+        const val GET_USER_BY_ID = "/api/v1/users/{userId}"
     }
 
     object Post {
@@ -44,5 +47,14 @@ object ApiConstants {
 
         const val SUBSCRIBE_QUEUE = "/user/queue/messages"
         const val PUBLISH_DESTINATION = "/app/chat"
+    }
+
+    object Pet {
+        const val ADD = "api/v1/pets"
+        const val GET_MY_PETS = "api/v1/users/myPets"
+        const val GET_PET_BY_ID = "api/v1/pets/%d"
+        const val GET_PET_POSTS = "/api/v1/pets/{petId}/posts"
+        const val PATCH_PET_BY_ID = "api/v1/pets/%d"
+
     }
 }

@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.wexec.sempati.core.common.UiState
+import com.wexec.sempati.core.common.UiStateHandler
 
 @Composable
 fun AddPetScreen(
@@ -23,14 +25,20 @@ fun AddPetScreen(
 ) {
     val context = LocalContext.current
     val state = viewModel.uiDataState.collectAsState().value
+    val uiState = viewModel.uiState.collectAsState()
     val onIntent: (AddPetIntent) -> Unit = remember { viewModel::onIntent }
 
-    LaunchedEffect(state.saveSuccessful) {
-        if (state.saveSuccessful) {
-            Toast.makeText(context, "🐶 Dostun başarıyla eklendi!", Toast.LENGTH_LONG).show()
-            onBackClick()
+    UiStateHandler(
+        viewModel = viewModel,
+        uiState = uiState.value,
+        onSuccess = { },
+        onError = { error ->
+            val errorState = error as UiState.Error<*>
+            errorState.message?.let {
+                Toast.makeText(context, it.toString(), Toast.LENGTH_SHORT).show()
+            }
         }
-    }
+    )
 
     Scaffold(
         topBar = { AddPetTopBar(onBackClick, state, onIntent) },
@@ -46,9 +54,13 @@ fun AddPetScreen(
         ) {
 
             item {
-                ProfilePictureSelector(state.petProfilePictureUrl, onIntent)
+                ProfilePictureSelector(
+                    imageUri = state.petImageUri,
+                    onIntent = onIntent
+                )
                 Spacer(modifier = Modifier.height(24.dp))
             }
+
 
 
             item {
@@ -91,23 +103,17 @@ fun AddPetTopBar(
         },
         actions = {
             TextButton(
-                onClick = { if (isFormValid && !state.isSaving) onIntent(AddPetIntent.CreatePet) },
-                enabled = isFormValid && !state.isSaving
+                onClick = {
+                    onIntent(AddPetIntent.CreatePet)
+                },
+                enabled = isFormValid && state.petProfilePictureUrl != null
             ) {
-                if (state.isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = PrimaryColor,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(
-                        "Kaydet",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = if (isFormValid) PrimaryColor else Color.LightGray
-                    )
-                }
+                Text(
+                    "Kaydet",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = if (isFormValid) PrimaryColor else Color.LightGray
+                )
             }
         },
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.White)

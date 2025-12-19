@@ -7,7 +7,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -15,189 +28,206 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import com.google.android.gms.location.LocationServices
+import com.wexec.sempati.core.common.UiStateHandler
+import com.wexec.sempati.core.common.model.PetDto
 import com.wexec.sempati.feature.main.component.data.Post
-
-
-data class AnimalExtraDetail(
-    val breed: String,
-    val age: String,
-    val vaccine: String = "Tam",
-    val spayed: String = "Evet"
-)
-
-val animalDetailsMap = mapOf(
-    1 to AnimalExtraDetail("Tekir", "2 Yaş"),
-    2 to AnimalExtraDetail("British", "1 Yaş"),
-    3 to AnimalExtraDetail("Golden", "3 Yaş"),
-    4 to AnimalExtraDetail("Husky", "4 Yaş"),
-    5 to AnimalExtraDetail("Bombay", "6 Aylık")
-)
-
-
-val PrimaryColor = Color(0xFF6C5CE7)
-val SurfaceColor = Color(0xFFFAFAFA)
-val InputBackgroundColor = Color(0xFFF1F1F1)
-val TextPrimary = Color(0xFF111827)
-val TextSecondary = Color(0xFF6B7280)
-val FormContainerColor = Color(0xFFF8F9FA)
-val FormBorderColor = Color(0xFFE5E7EB)
-
-val CardCornerRadius = 12.dp
-
-val postTypeUINames = mapOf(
-    Post.PostType.STANDART_POST to "Normal",
-    Post.PostType.LOST_POST to "Kayıp İlanı",
-    Post.PostType.ADOPTION_POST to "Sahiplendirme",
-    Post.PostType.CARETAKER_REQUEST to "Bakıcı",
-)
-
+import com.wexec.sempati.ui.theme.FormBorderColor
+import com.wexec.sempati.ui.theme.FormContainerColor
+import com.wexec.sempati.ui.theme.InputBackgroundColor
+import com.wexec.sempati.ui.theme.PrimaryColor
+import com.wexec.sempati.ui.theme.SurfaceColor
+import com.wexec.sempati.ui.theme.TextPrimary
+import com.wexec.sempati.ui.theme.TextSecondary
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 @Composable
 fun AddPostScreen(
-    viewModel: AddPostViewModel = hiltViewModel(),
-    navController: NavController
+    navController: NavController,
+    viewModel: AddPostViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val state = viewModel.uiDataState.collectAsState().value
-
-    var multiSelectedAnimals by remember { mutableStateOf(setOf<Int>()) }
-
+    val state by viewModel.uiDataState.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
     val onIntent: (AddPostIntent) -> Unit = remember { viewModel::onIntent }
+    val context = LocalContext.current
 
-    LaunchedEffect(lifecycleOwner) {
-        viewModel.events.collect { event ->
-            when (event) {
-                AddPostEvent.PostCreatedSuccessfully -> {
-                    Toast.makeText(context, "🎉 Paylaşım başarıyla oluşturuldu!", Toast.LENGTH_LONG)
-                        .show()
-                    navController.popBackStack()
-                }
-            }
+
+    UiStateHandler(
+        viewModel = viewModel,
+        uiState = uiState,
+        onSuccess = {},
+        onError = {}
+    )
+
+    val mediaPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val granted = permissions.values.all { it }
+        onIntent(AddPostIntent.SetMediaPermission(granted))
+
+        if (!granted) {
+            Toast.makeText(
+                context,
+                "Galeri erişimi için izin gerekli",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
-    Scaffold(
-        topBar = {
-            AddPostTopBar(
-                navController = navController,
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val granted = permissions.any { it.value }
 
-                canShare = state.selectedMediaUrls.isNotEmpty() && state.description.isNotEmpty(),
-                onShare = { onIntent(AddPostIntent.CreatePost) }
+        onIntent(AddPostIntent.SetLocationPermission(granted))
+
+//        if (!granted) {
+//            Toast.makeText(context, "Konum izni verilmedi", Toast.LENGTH_SHORT).show()
+//            return@rememberLauncherForActivityResult
+//        }
+
+        val fusedLocationClient =
+            LocationServices.getFusedLocationProviderClient(context)
+
+        try {
+            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                location?.let {
+                    onIntent(
+                        AddPostIntent.SetLocation(
+                            it.latitude.toString(),
+                            it.longitude.toString()
+                        )
+                    )
+                }
+            }
+        } catch (e: SecurityException) {
+            Toast.makeText(context, "Konum izni gerekli", Toast.LENGTH_SHORT).show()
+        }
+
+    }
+
+    LaunchedEffect(Unit) {
+        locationPermissionLauncher.launch(
+            arrayOf(
+                android.Manifest.permission.ACCESS_FINE_LOCATION,
+                android.Manifest.permission.ACCESS_COARSE_LOCATION
             )
-        },
-        containerColor = Color.White
-    ) { paddingValues ->
+        )
+    }
+
+
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        AddPostTopBar(
+            navController = navController,
+            canShare = state.selectedMediaUris.isNotEmpty() && state.description.isNotEmpty(),
+            onShare = { onIntent(AddPostIntent.CreatePost) }
+        )
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
                 .padding(horizontal = 20.dp),
             contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp)
         ) {
-
-            item { MediaPreviewArea(state.selectedMediaUrls, onIntent) }
-
-            item { Spacer(modifier = Modifier.height(24.dp)) }
-
-
-            item { PostTypeSelectionSection(state.selectedPostType, onIntent) }
-
-            item { Spacer(modifier = Modifier.height(20.dp)) }
-
-
             item {
-                MultiAnimalSelectionSection(
-                    selectedIds = multiSelectedAnimals,
-                    onToggleAnimal = { id ->
-                        multiSelectedAnimals = if (multiSelectedAnimals.contains(id)) {
-                            multiSelectedAnimals - id
-                        } else {
-                            multiSelectedAnimals + id
-                        }
-
-
-                        if (multiSelectedAnimals.isNotEmpty()) {
-                            onIntent(AddPostIntent.SetAnimal(multiSelectedAnimals.first()))
-                        } else {
-                            onIntent(AddPostIntent.UnselectAnimal)
-                        }
+                MediaPreviewArea(
+                    selectedMediaUris = state.selectedMediaUris,
+                    state = state,
+                    onIntent = onIntent,
+                    requestMediaPermission = {
+                        mediaPermissionLauncher.launch(
+                            arrayOf(
+                                android.Manifest.permission.READ_MEDIA_IMAGES,
+                            )
+                        )
                     }
                 )
             }
 
+            item { Spacer(Modifier.height(24.dp)) }
 
-            if (state.selectedPostType != Post.PostType.STANDART_POST && multiSelectedAnimals.isNotEmpty()) {
-                item { Spacer(modifier = Modifier.height(16.dp)) }
+            item {
+                PostTypeSelectionSection(state.selectedPostType, onIntent)
+            }
 
-                items(multiSelectedAnimals.toList()) { animalId ->
-                    val animalName = mockAnimals.find { it.id == animalId }?.name ?: "Bilinmeyen"
-                    val animalDetails = animalDetailsMap[animalId] ?: AnimalExtraDetail("", "")
+            item { Spacer(Modifier.height(20.dp)) }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp)
-                            .background(FormContainerColor, RoundedCornerShape(12.dp))
-                            .border(1.dp, FormBorderColor, RoundedCornerShape(12.dp))
-                            .padding(16.dp)
-                    ) {
-                        // Başlık
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.Pets,
-                                contentDescription = null,
-                                tint = PrimaryColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "$animalName Detayları", // Örn: Pamuk Detayları
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = PrimaryColor
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
+            item {
+                MultiAnimalSelectionSection(
+                    pets = state.pets,
+                    selectedAnimals = state.selectedAnimals,
+                    onToggleAnimal = { onIntent(AddPostIntent.ToggleAnimal(it)) }
+                )
+            }
 
+            if (state.selectedPostType != Post.PostType.STANDART_POST &&
+                state.selectedAnimals.isNotEmpty()
+            ) {
+                item { Spacer(Modifier.height(16.dp)) }
 
-                        when (state.selectedPostType) {
-                            Post.PostType.LOST_POST -> LostPostForm(animalName, state, onIntent)
-                            Post.PostType.ADOPTION_POST -> AdoptionPostForm(
-                                animalName,
-                                animalDetails
-                            )
-
-                            Post.PostType.CARETAKER_REQUEST -> CaretakerPostForm(
-                                animalName,
-                                onIntent
-                            )
-
-                            else -> {}
-                        }
-                    }
+                items(state.selectedAnimals) { pet ->
+                    AnimalFormCard(
+                        pet = pet,
+                        postType = state.selectedPostType,
+                        state = state,
+                        onIntent = onIntent
+                    )
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(20.dp)) }
+            item { Spacer(Modifier.height(20.dp)) }
 
-
+            // Açıklama
             item {
                 Text(
                     "Açıklama",
@@ -210,7 +240,6 @@ fun AddPostScreen(
         }
     }
 }
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -238,7 +267,6 @@ fun AddPostTopBar(
             }
         },
         actions = {
-
             TextButton(
                 onClick = onShare,
                 enabled = canShare
@@ -255,20 +283,29 @@ fun AddPostTopBar(
     )
 }
 
-
 @Composable
 fun MediaPreviewArea(
-    selectedMediaUrls: List<String>,
-    onIntent: (AddPostIntent) -> Unit
+    selectedMediaUris: List<Uri>,
+    state: AddPostDataState,
+    onIntent: (AddPostIntent) -> Unit,
+    requestMediaPermission: () -> Unit
 ) {
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetMultipleContents()
-    ) { uris ->
-        val paths = uris.map { it.toString() }
-        onIntent(AddPostIntent.SetMedia(paths))
-    }
+    val context = LocalContext.current
 
-    val cleanList = remember(selectedMediaUrls) { selectedMediaUrls.filter { it.isNotBlank() } }
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetMultipleContents()
+    ) { uris ->
+        uris.forEach { uri ->
+            val bytes = context.contentResolver.openInputStream(uri)!!.readBytes()
+            val body = bytes.toRequestBody("image/*".toMediaType())
+            val part = MultipartBody.Part.createFormData(
+                "images",
+                "img_${System.currentTimeMillis()}.jpg",
+                body
+            )
+            onIntent(AddPostIntent.AddMedia(uri, part))
+        }
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -282,16 +319,22 @@ fun MediaPreviewArea(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.height(110.dp)
         ) {
-
+            // Ekle Butonu
             item {
                 Box(
                     modifier = Modifier
                         .width(80.dp)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(CardCornerRadius))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(Color.White)
-                        .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(CardCornerRadius))
-                        .clickable { launcher.launch("image/*") },
+                        .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(12.dp))
+                        .clickable {
+                            if (state.isMediaPermissionGranted) {
+                                launcher.launch("image/*")
+                            } else {
+                                requestMediaPermission()
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -311,16 +354,17 @@ fun MediaPreviewArea(
                 }
             }
 
-            items(cleanList) { url ->
+            // Seçilen Medyalar
+            items(selectedMediaUris) { uri ->
                 Box(
                     modifier = Modifier
                         .width(110.dp)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(CardCornerRadius))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(Color.LightGray)
                 ) {
                     AsyncImage(
-                        model = Uri.parse(url),
+                        model = uri,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -332,7 +376,7 @@ fun MediaPreviewArea(
                             .size(24.dp)
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.6f))
-                            .clickable { onIntent(AddPostIntent.RemoveMedia(url)) },
+                            .clickable { onIntent(AddPostIntent.RemoveMedia(uri)) },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -348,12 +392,12 @@ fun MediaPreviewArea(
     }
 }
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MultiAnimalSelectionSection(
-    selectedIds: Set<Int>,
-    onToggleAnimal: (Int) -> Unit
+    pets: List<PetDto>,
+    selectedAnimals: List<PetDto>,
+    onToggleAnimal: (PetDto) -> Unit
 ) {
     var showDialog by remember { mutableStateOf(false) }
 
@@ -369,7 +413,7 @@ fun MultiAnimalSelectionSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
+            // Etiketle Butonu
             item {
                 FilterChip(
                     selected = false,
@@ -395,12 +439,12 @@ fun MultiAnimalSelectionSection(
                 )
             }
 
-
-            items(mockAnimals.filter { selectedIds.contains(it.id) }) { animal ->
+            // Seçilen Hayvanlar
+            items(selectedAnimals) { pet ->
                 FilterChip(
                     selected = true,
-                    onClick = { onToggleAnimal(animal.id) },
-                    label = { Text(animal.name) },
+                    onClick = { onToggleAnimal(pet) },
+                    label = { Text(pet.name ?: "") },
                     trailingIcon = {
                         Icon(
                             Icons.Default.Close,
@@ -429,22 +473,22 @@ fun MultiAnimalSelectionSection(
             title = { Text("Dostlarını Seç", fontWeight = FontWeight.Bold) },
             text = {
                 LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
-                    items(mockAnimals) { animal ->
-                        val isSelected = selectedIds.contains(animal.id)
+                    items(pets) { pet ->
+                        val isSelected = selectedAnimals.any { it.id == pet.id }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onToggleAnimal(animal.id) }
+                                .clickable { onToggleAnimal(pet) }
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
                                 checked = isSelected,
-                                onCheckedChange = { onToggleAnimal(animal.id) },
+                                onCheckedChange = { onToggleAnimal(pet) },
                                 colors = CheckboxDefaults.colors(checkedColor = PrimaryColor)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(animal.name, style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.width(8.dp))
+                            Text(pet.name ?: "", style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }
@@ -459,21 +503,27 @@ fun MultiAnimalSelectionSection(
     }
 }
 
-
 @Composable
-fun PostTypeSelectionSection(selectedPostType: Post.PostType, onIntent: (AddPostIntent) -> Unit) {
+fun PostTypeSelectionSection(
+    selectedPostType: Post.PostType,
+    onIntent: (AddPostIntent) -> Unit
+) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text("Gönderi Türü", style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+        Text(
+            "Gönderi Türü",
+            style = MaterialTheme.typography.labelLarge,
+            color = TextSecondary
+        )
         Spacer(modifier = Modifier.height(8.dp))
 
         var expanded by remember { mutableStateOf(false) }
-        val currentTypeName = postTypeUINames[selectedPostType] ?: selectedPostType.name
+        val currentTypeName = selectedPostType.type
 
         Box(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(CardCornerRadius))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(InputBackgroundColor)
                     .clickable { expanded = true }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -498,7 +548,7 @@ fun PostTypeSelectionSection(selectedPostType: Post.PostType, onIntent: (AddPost
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = postTypeUINames[type] ?: type.name,
+                                text = type.type,
                                 color = if (type == selectedPostType) PrimaryColor else TextPrimary,
                                 fontWeight = if (type == selectedPostType) FontWeight.Bold else FontWeight.Normal
                             )
@@ -514,43 +564,76 @@ fun PostTypeSelectionSection(selectedPostType: Post.PostType, onIntent: (AddPost
     }
 }
 
+@Composable
+fun AnimalFormCard(
+    pet: PetDto,
+    postType: Post.PostType,
+    state: AddPostDataState,
+    onIntent: (AddPostIntent) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .background(FormContainerColor, RoundedCornerShape(12.dp))
+            .border(1.dp, FormBorderColor, RoundedCornerShape(12.dp))
+            .padding(16.dp)
+    ) {
+        // Başlık
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.Pets,
+                contentDescription = null,
+                tint = PrimaryColor,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "${pet.name} Detayları",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = PrimaryColor
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+
+        when (postType) {
+            Post.PostType.LOST_POST -> LostPostForm(pet.name ?: "", state, onIntent)
+            Post.PostType.ADOPTION_POST -> AdoptionPostForm(pet)
+            Post.PostType.CARETAKER_REQUEST -> CaretakerPostForm(pet.name ?: "", onIntent)
+            else -> {}
+        }
+    }
+}
 
 @Composable
 fun LostPostForm(animalName: String, state: AddPostDataState, onIntent: (AddPostIntent) -> Unit) {
-    ModernTextField(value = animalName, onValueChange = {}, label = "Hayvan Adı", readOnly = true)
     ModernTextField(
-        value = state.locationString ?: "",
+        value = animalName,
         onValueChange = {},
-        label = "Son Görülen Konum",
-        readOnly = true,
-        placeholder = "Konum ekle...",
-        trailingIcon = {
-            IconButton(onClick = {
-                if (state.isLocationPermissionGranted) {
-                    onIntent(AddPostIntent.SetLocation("İstanbul/Kadıköy"))
-                } else {
-                    onIntent(AddPostIntent.SetLocationPermission(true))
-                }
-            }) {
-                Icon(Icons.Default.LocationOn, null, tint = PrimaryColor)
-            }
-        }
+        label = "Hayvan Adı",
+        readOnly = true
     )
 }
 
 @Composable
-fun AdoptionPostForm(animalName: String, details: AnimalExtraDetail) {
-    ModernTextField(value = animalName, onValueChange = {}, label = "Hayvan Adı", readOnly = true)
+fun AdoptionPostForm(pet: PetDto) {
+    ModernTextField(
+        value = pet.name ?: "",
+        onValueChange = {},
+        label = "Hayvan Adı",
+        readOnly = true
+    )
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         ModernTextField(
-            value = details.breed,
+            value = pet.breed ?: "-",
             onValueChange = {},
             label = "Cins",
             readOnly = true,
             modifier = Modifier.weight(1f)
         )
         ModernTextField(
-            value = details.age,
+            value = pet.age?.toString() ?: "-",
             onValueChange = {},
             label = "Yaş",
             readOnly = true,
@@ -559,14 +642,14 @@ fun AdoptionPostForm(animalName: String, details: AnimalExtraDetail) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         ModernTextField(
-            value = details.vaccine,
+            value = pet.genus ?: "",
             onValueChange = {},
-            label = "Aşı",
+            label = "Cinsiyet",
             readOnly = true,
             modifier = Modifier.weight(1f)
         )
         ModernTextField(
-            value = details.spayed,
+            value = if (pet.neutered == true) "Evet" else "Hayır",
             onValueChange = {},
             label = "Kısırlaştırma",
             readOnly = true,
@@ -577,15 +660,11 @@ fun AdoptionPostForm(animalName: String, details: AnimalExtraDetail) {
 
 @Composable
 fun CaretakerPostForm(animalName: String, onIntent: (AddPostIntent) -> Unit) {
-    ModernTextField(value = animalName, onValueChange = {}, label = "Hayvan Adı", readOnly = true)
     ModernTextField(
-        value = "",
-        onValueChange = { onIntent(AddPostIntent.SetAnimalNotes(it)) },
-        label = "Özel Notlar",
-        placeholder = "Not ekle...",
-        readOnly = false,
-        singleLine = false,
-        modifier = Modifier.height(100.dp)
+        value = animalName,
+        onValueChange = {},
+        label = "Hayvan Adı",
+        readOnly = true
     )
 }
 
@@ -609,7 +688,9 @@ fun ModernTextField(
             modifier = Modifier.padding(bottom = 6.dp, start = 2.dp)
         )
         OutlinedTextField(
-            value = value, onValueChange = onValueChange, readOnly = readOnly,
+            value = value,
+            onValueChange = onValueChange,
+            readOnly = readOnly,
             placeholder = {
                 Text(
                     text = placeholder,
@@ -617,13 +698,16 @@ fun ModernTextField(
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
-            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = PrimaryColor, unfocusedBorderColor = Color(0xFFE0E0E0),
+                focusedBorderColor = PrimaryColor,
+                unfocusedBorderColor = Color(0xFFE0E0E0),
                 focusedContainerColor = if (readOnly) Color(0xFFF0F0F0) else Color.White,
                 unfocusedContainerColor = if (readOnly) Color(0xFFF0F0F0) else SurfaceColor
             ),
-            trailingIcon = trailingIcon, singleLine = singleLine
+            trailingIcon = trailingIcon,
+            singleLine = singleLine
         )
     }
 }
@@ -631,7 +715,8 @@ fun ModernTextField(
 @Composable
 fun DescriptionInput(description: String, onIntent: (AddPostIntent) -> Unit) {
     TextField(
-        value = description, onValueChange = { onIntent(AddPostIntent.SetDescription(it)) },
+        value = description,
+        onValueChange = { onIntent(AddPostIntent.SetDescription(it)) },
         placeholder = { Text("Hikayeni paylaş...", color = Color.LightGray) },
         modifier = Modifier
             .fillMaxWidth()
@@ -645,14 +730,5 @@ fun DescriptionInput(description: String, onIntent: (AddPostIntent) -> Unit) {
         ),
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary)
     )
-    Divider(color = Color(0xFFEFEFEF), thickness = 1.dp)
-}
-
-fun getFormTitle(type: Post.PostType): String {
-    return when (type) {
-        Post.PostType.LOST_POST -> "Kayıp Bilgileri"
-        Post.PostType.ADOPTION_POST -> "Sahiplendirme Detayları"
-        Post.PostType.CARETAKER_REQUEST -> "İhtiyaç Detayları"
-        else -> "Detaylar"
-    }
+    HorizontalDivider(color = Color(0xFFEFEFEF), thickness = 1.dp)
 }
