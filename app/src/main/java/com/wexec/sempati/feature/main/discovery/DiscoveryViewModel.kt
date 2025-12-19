@@ -1,5 +1,6 @@
 package com.wexec.sempati.feature.main.discovery
 
+import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.wexec.sempati.core.common.CoreViewModel
 import com.wexec.sempati.core.common.UiState
@@ -8,7 +9,6 @@ import com.wexec.sempati.feature.main.component.data.Post
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
 @HiltViewModel
 class DiscoveryViewModel @Inject constructor(
     private val discoveryRepository: DiscoveryRepository
@@ -42,9 +42,17 @@ class DiscoveryViewModel @Inject constructor(
         viewModelScope.launch {
             val currentPage = if (isFirstLoad) 0 else uiDataState.value.page
 
+            val currentSeed = if (isFirstLoad) {
+                (0..1000).random().toString()
+            } else {
+                uiDataState.value.seed ?: (0..1000).random().toString()
+            }
+
+            Log.d("DiscoveryViewModel", "Kullanılan Seed: $currentSeed - Sayfa: $currentPage")
+
             if (isFirstLoad) {
                 updateUiState(UiState.Loading)
-                updateState { copy(page = 0, postList = emptyList()) }
+                updateState { copy(page = 0, postList = emptyList(), seed = currentSeed) }
             } else {
                 updateState { copy(isLoadingMore = true) }
             }
@@ -52,7 +60,8 @@ class DiscoveryViewModel @Inject constructor(
             val response = discoveryRepository.getAllPost(
                 page = currentPage,
                 size = PAGE_SIZE,
-                type = newFilter?.type
+                type = newFilter?.type,
+                seed = currentSeed // <--- Sabitlenen seed'i gönder
             )
 
             when (response) {
