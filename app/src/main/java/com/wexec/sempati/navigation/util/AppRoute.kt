@@ -60,7 +60,10 @@ data object AddPetRoute : AppRoute
 data object PetDetailRoute : AppRoute
 
 @Serializable
-data object PostDetailRoute : AppRoute
+data class PostDetailRoute(
+   val postId : Int
+) : AppRoute
+
 
 @Serializable
 data class ProfileDetailRoute(

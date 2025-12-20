@@ -8,6 +8,7 @@ import com.wexec.sempati.feature.auth.authNavigation
 import com.wexec.sempati.feature.main.MainScreen
 import com.wexec.sempati.feature.main.addpet.AddPetScreen
 import com.wexec.sempati.feature.main.petstory.PetStoryScreen
+import com.wexec.sempati.feature.main.postdetail.PostDetailScreen
 import com.wexec.sempati.feature.main.profile.profiledetail.ProfileDetailScreen
 import com.wexec.sempati.feature.onboarding.navigation.onBoardingScreen
 import com.wexec.sempati.feature.splash.navigation.splashScreen
@@ -16,6 +17,7 @@ import com.wexec.sempati.navigation.util.LoginRoute
 import com.wexec.sempati.navigation.util.MainGraph
 import com.wexec.sempati.navigation.util.OnboardingRoute
 import com.wexec.sempati.navigation.util.PetStoryRoute
+import com.wexec.sempati.navigation.util.PostDetailRoute
 import com.wexec.sempati.navigation.util.ProfileDetailRoute
 import com.wexec.sempati.navigation.util.SplashRoute
 
@@ -76,6 +78,18 @@ fun SetupNavGraph(
 
                 },
                 onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable<PostDetailRoute> { backStackEntry ->
+
+            val postId = backStackEntry.arguments?.getInt("postId") ?: 0
+
+            PostDetailScreen(
+                postId = postId,
+                onBackClick = {
+                    navController.popBackStack()
+                }
             )
         }
 

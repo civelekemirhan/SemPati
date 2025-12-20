@@ -28,6 +28,8 @@ object ApiConstants {
         const val PATCH_ME = "api/v1/users/me"
 
         const val GET_USER_BY_ID = "/api/v1/users/{userId}"
+
+        const val GET_POST_BY_ID ="/api/v1/posts/{postId}"
     }
 
     object Post {

@@ -29,7 +29,6 @@ data class PostPayload(
 data class PostItem(
     @SerialName("id")
     val id: Long?,
-
     @SerialName("description")
     val description: String?,
 
