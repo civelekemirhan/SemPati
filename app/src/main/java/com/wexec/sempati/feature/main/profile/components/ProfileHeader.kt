@@ -28,7 +28,7 @@ fun ProfileHeaderExpanded(
     bio: String,
     postCount: Int,
     petCount: Int,
-    onEditClick: () -> Unit
+    onEditClick: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -92,21 +92,23 @@ fun ProfileHeaderExpanded(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        Button(
-            onClick = onEditClick,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5F5F5)),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(45.dp),
-            elevation = ButtonDefaults.buttonElevation(0.dp)
-        ) {
-            Text(
-                text = "Profili Düzenle",
-                color = Color.Black,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = robotoFontFamily
-            )
+        if (onEditClick != null) {
+            Button(
+                onClick = onEditClick,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5F5F5)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(45.dp),
+                elevation = ButtonDefaults.buttonElevation(0.dp)
+            ) {
+                Text(
+                    text = "Profili Düzenle",
+                    color = Color.Black,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = robotoFontFamily
+                )
+            }
         }
     }
 }

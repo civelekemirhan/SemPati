@@ -1,14 +1,17 @@
 package com.wexec.sempati.feature.main.addpet
 
+import androidx.lifecycle.viewModelScope
 import com.wexec.sempati.core.common.CoreViewModel
+import com.wexec.sempati.core.common.UiState
+import com.wexec.sempati.core.common.data.BaseResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 
 @HiltViewModel
-class AddPetViewModel @Inject constructor(
-) : CoreViewModel<AddPetDataState, AddPetIntent>(AddPetDataState()) {
+class AddPetViewModel @Inject constructor(private val petRepository: PetRepository) :
+    CoreViewModel<AddPetDataState, AddPetIntent>(AddPetDataState()) {
 
     override suspend fun handleIntent(intent: AddPetIntent) {
         when (intent) {
@@ -17,18 +20,35 @@ class AddPetViewModel @Inject constructor(
             is AddPetIntent.SetPetGender -> updateState { copy(petGender = intent.petGender) }
             is AddPetIntent.SetPetGenus -> updateState { copy(petGenus = intent.petGenus) }
             is AddPetIntent.SetPetBreed -> updateState { copy(petBreed = intent.petBreed) }
-            is AddPetIntent.SetPetProfilePictureUrl -> updateState { copy(petProfilePictureUrl = intent.petProfilePictureUrl) }
+            is AddPetIntent.SetPetImage -> updateState {
+                copy(
+                    petImageUri = intent.uri,
+                    petProfilePictureUrl = intent.part
+                )
+            }
             is AddPetIntent.SetIsNeutered -> updateState { copy(isNeutered = intent.isNeutered) }
 
             AddPetIntent.CreatePet -> {
+                viewModelScope.launch {
+                    updateUiState(UiState.Loading)
 
-                updateState { copy(isSaving = true) }
+                    val response = petRepository.createPet(
+                        name = uiDataState.value.petName,
+                        genus = uiDataState.value.petGenus,
+                        breed = uiDataState.value.petBreed,
+                        age = uiDataState.value.petAge.toInt(),
+                        image = uiDataState.value.petProfilePictureUrl!!,
+                        isNeutered = uiDataState.value.isNeutered
+                    )
 
+                    when (response) {
+                        is BaseResponse.Success ->
+                            updateUiState(UiState.Success(response.data, "Başarılı"))
 
-                delay(1000)
-
-
-                updateState { copy(isSaving = false, saveSuccessful = true) }
+                        is BaseResponse.Error ->
+                            errorHandling(response.error)
+                    }
+                }
             }
         }
     }

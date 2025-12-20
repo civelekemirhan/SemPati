@@ -8,5 +8,6 @@ data class DiscoveryDataState(
     val postType: Post.PostType? = null,
     val page: Int = 0,
     val isLastPage: Boolean = false,
-    val isLoadingMore: Boolean = false
+    val isLoadingMore: Boolean = false,
+    val seed: String? = null
 )

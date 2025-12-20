@@ -15,6 +15,7 @@ import androidx.navigation.compose.rememberNavController
 import com.wexec.sempati.core.common.GlobalUiViewModel
 import com.wexec.sempati.core.common.LocalGlobalUiViewModel
 import com.wexec.sempati.core.common_ui.GlobalLoadingOverlay
+import com.wexec.sempati.core.common_ui.NoInternetOverlay // Yeni eklediğimiz
 import com.wexec.sempati.navigation.SetupNavGraph
 import com.wexec.sempati.ui.theme.SempatiTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
 
                 val globalViewModel: GlobalUiViewModel = hiltViewModel()
                 val isLoading by globalViewModel.isLoading.collectAsStateWithLifecycle()
+                val isConnected by globalViewModel.isConnected.collectAsStateWithLifecycle()
 
                 CompositionLocalProvider(
                     LocalGlobalUiViewModel provides globalViewModel
@@ -37,6 +39,7 @@ class MainActivity : ComponentActivity() {
                     Box(modifier = Modifier.fillMaxSize()) {
                         SetupNavGraph(navController = navController)
                         GlobalLoadingOverlay(isVisible = isLoading)
+                        NoInternetOverlay(isVisible = !isConnected)
                     }
                 }
             }

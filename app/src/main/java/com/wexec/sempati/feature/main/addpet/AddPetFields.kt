@@ -18,9 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 
 @Composable
@@ -112,11 +116,33 @@ fun ModernSelectionGroup(
 
 
 @Composable
-fun ProfilePictureSelector(petProfilePictureUrl: String, onIntent: (AddPetIntent) -> Unit) {
+fun ProfilePictureSelector(
+    imageUri: Uri?,
+    onIntent: (AddPetIntent) -> Unit
+) {
+    val context = LocalContext.current
+
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        uri?.let { onIntent(AddPetIntent.SetPetProfilePictureUrl(it.toString())) }
+        uri?.let {
+            val stream = context.contentResolver.openInputStream(it)!!
+            val bytes = stream.readBytes()
+
+            val requestBody = bytes.toRequestBody("image/*".toMediaType())
+            val part = MultipartBody.Part.createFormData(
+                name = "image",
+                filename = "pet_image.jpg",
+                body = requestBody
+            )
+
+            onIntent(
+                AddPetIntent.SetPetImage(
+                    uri = it,
+                    part = part
+                )
+            )
+        }
     }
 
     Column(
@@ -136,9 +162,9 @@ fun ProfilePictureSelector(petProfilePictureUrl: String, onIntent: (AddPetIntent
                     .border(2.dp, PrimaryColor.copy(alpha = 0.3f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                if (petProfilePictureUrl.isNotEmpty()) {
+                if (imageUri != null) {
                     AsyncImage(
-                        model = Uri.parse(petProfilePictureUrl),
+                        model = imageUri,
                         contentDescription = "Profil Resmi",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -152,7 +178,6 @@ fun ProfilePictureSelector(petProfilePictureUrl: String, onIntent: (AddPetIntent
                     )
                 }
             }
-
 
             Box(
                 modifier = Modifier

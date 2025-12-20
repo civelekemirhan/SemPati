@@ -23,6 +23,9 @@ import com.wexec.sempati.navigation.util.MapRoute
 import com.wexec.sempati.navigation.util.ProfileRoute
 import com.wexec.sempati.navigation.util.SplashRoute
 import com.wexec.sempati.feature.main.addpost.AddPostScreen // 🚨 BU SATIRI EKLEYİN
+import com.wexec.sempati.feature.main.map.MapScreen
+import com.wexec.sempati.navigation.util.PetStoryRoute
+import com.wexec.sempati.navigation.util.ProfileDetailRoute
 
 @Composable
 fun MainInsideNavGraph(
@@ -36,13 +39,16 @@ fun MainInsideNavGraph(
         modifier = Modifier.padding(innerPadding)
     ) {
         composable<DiscoveryRoute> {
-            DiscoveryScreen()
+            DiscoveryScreen(
+                onProfileNameClick = { userId ->
+                    mainNavController.navigate(
+                        ProfileDetailRoute(userId)
+                    )
+                }
+            )
         }
         composable<MapRoute> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) { Text("Map Ekranı") }
+            MapScreen()
         }
         composable<AddPostRoute> {
             AddPostScreen(navController = navController)
@@ -59,6 +65,12 @@ fun MainInsideNavGraph(
                     mainNavController.navigate(LoginRoute) {
                         popUpTo(MainGraph) { inclusive = true }
                     }
+                },
+                onPostClick = { id ->
+
+                },
+                onPetClick = {
+                    mainNavController.navigate(PetStoryRoute(it.toInt()))
                 },
                 onAddPet = {
                     mainNavController.navigate(AddPetRoute)

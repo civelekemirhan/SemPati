@@ -13,7 +13,8 @@ interface DiscoveryApiService {
     suspend fun getAllPost(
         @Query("page") page: Int,
         @Query("size") size: Int,
-        @Query("type") type: String?
+        @Query("type") type: String?,
+        @Query("seed") seed: String?
     ): ApiResponse<PostPayload>
 
 //    @POST

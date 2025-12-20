@@ -7,12 +7,16 @@ import androidx.navigation.compose.composable
 import com.wexec.sempati.feature.auth.authNavigation
 import com.wexec.sempati.feature.main.MainScreen
 import com.wexec.sempati.feature.main.addpet.AddPetScreen
+import com.wexec.sempati.feature.main.petstory.PetStoryScreen
+import com.wexec.sempati.feature.main.profile.profiledetail.ProfileDetailScreen
 import com.wexec.sempati.feature.onboarding.navigation.onBoardingScreen
 import com.wexec.sempati.feature.splash.navigation.splashScreen
 import com.wexec.sempati.navigation.util.AddPetRoute
 import com.wexec.sempati.navigation.util.LoginRoute
 import com.wexec.sempati.navigation.util.MainGraph
 import com.wexec.sempati.navigation.util.OnboardingRoute
+import com.wexec.sempati.navigation.util.PetStoryRoute
+import com.wexec.sempati.navigation.util.ProfileDetailRoute
 import com.wexec.sempati.navigation.util.SplashRoute
 
 @Composable
@@ -58,6 +62,28 @@ fun SetupNavGraph(
         composable<AddPetRoute> {
             AddPetScreen(
                 onBackClick = { navController.popBackStack() },
+            )
+        }
+
+        composable<ProfileDetailRoute> { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: 0
+            ProfileDetailScreen(
+                userId = userId,
+                onPostClick = { postId ->
+
+                },
+                onPetClick = { petId ->
+
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable<PetStoryRoute> { backStackEntry ->
+            val petId = backStackEntry.arguments?.getInt("petId") ?: 0
+            PetStoryScreen(
+                petId = petId,
+                onCloseClick = { navController.popBackStack() }
             )
         }
     }

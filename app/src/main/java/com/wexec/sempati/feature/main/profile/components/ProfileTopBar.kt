@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material3.*
@@ -30,14 +31,17 @@ fun AnimatedTopBar(
     isCollapsed: Boolean,
     userName: String,
     userAvatar: String,
-    onLogoutClick: () -> Unit,
-    onAddPetClick: () -> Unit
+    onLogoutClick: (() -> Unit)? = null,
+    onAddPetClick: (() -> Unit)? = null,
+    onBackClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier // <--- YENİ PARAMETRE
 ) {
     val backgroundColor = if (isCollapsed) Color.White else Color.Transparent
     val elevation = if (isCollapsed) 4.dp else 0.dp
 
     Row(
-        modifier = Modifier
+        // Dışarıdan gelen modifier'ı en başa ekliyoruz
+        modifier = modifier
             .fillMaxWidth()
             .height(60.dp)
             .zIndex(10f)
@@ -47,8 +51,20 @@ fun AnimatedTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        // SOL KISIM: İsim ve Küçük Fotoğraf
+        // ... (İçerik tamamen aynı kalacak) ...
+
+        // SOL KISIM
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onBackClick != null) {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Geri",
+                        tint = Color.Black
+                    )
+                }
+            }
+
             AnimatedVisibility(
                 visible = isCollapsed,
                 enter = fadeIn() + slideInVertically(),
@@ -80,22 +96,26 @@ fun AnimatedTopBar(
             }
         }
 
-        // SAĞ KISIM: Butonlar
+        // SAĞ KISIM
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onAddPetClick) {
-                Icon(
-                    imageVector = Icons.Default.AddCircle,
-                    contentDescription = "Pet Ekle",
-                    tint = Color(0xFF8668D9),
-                    modifier = Modifier.size(28.dp)
-                )
+            if (onAddPetClick != null) {
+                IconButton(onClick = onAddPetClick) {
+                    Icon(
+                        imageVector = Icons.Default.AddCircle,
+                        contentDescription = "Pet Ekle",
+                        tint = Color(0xFF8668D9),
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
-            IconButton(onClick = onLogoutClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                    contentDescription = "Çıkış Yap",
-                    tint = if (isCollapsed) Color.Red else Color.Gray
-                )
+            if (onLogoutClick != null) {
+                IconButton(onClick = onLogoutClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = "Çıkış Yap",
+                        tint = if (isCollapsed) Color.Red else Color.Gray
+                    )
+                }
             }
         }
     }

@@ -38,7 +38,7 @@ fun PaddingTitle(text: String) {
 }
 
 @Composable
-fun PetsLazyRow(pets: List<PetDto>) {
+fun PetsLazyRow(pets: List<PetDto>, onPetClick: (String) -> Unit) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -54,6 +54,9 @@ fun PetsLazyRow(pets: List<PetDto>) {
                         .clip(CircleShape)
                         .border(2.dp, Color(0xFFE0E0E0), CircleShape)
                         .padding(4.dp)
+                        .clickable {
+                            onPetClick(pet.id.toString())
+                        }
                 ) {
                     AsyncImage(
                         model = pet.profilePictureUrl ?: "",
@@ -80,12 +83,14 @@ fun PetsLazyRow(pets: List<PetDto>) {
 }
 
 @Composable
-fun PostGridItem(post: PostItem) {
+fun PostGridItem(post: PostItem, onPostClick: (Long?) -> Unit) {
     Box(
         modifier = Modifier
             .aspectRatio(1f)
             .background(Color(0xFFF0F0F0))
-            .clickable { }
+            .clickable {
+                onPostClick(post.id)
+            }
     ) {
         val imageUrl = post.mediaUrls?.firstOrNull() ?: ""
         AsyncImage(

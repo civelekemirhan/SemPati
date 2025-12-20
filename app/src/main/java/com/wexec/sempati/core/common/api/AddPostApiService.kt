@@ -12,10 +12,10 @@ import retrofit2.http.Part
 interface AddPostApiService {
 
     @Multipart
-    @POST(ApiConstants.Post.BASE) // Endpointini buraya yaz
+    @POST(ApiConstants.Post.BASE)
     suspend fun createPost(
         @Part("description") description: RequestBody,
-        @Part("type") type: RequestBody, // "NORMAL" vb.
+        @Part("type") type: RequestBody,
         @Part("latitude") latitude: RequestBody?,
         @Part("longitude") longitude: RequestBody?,
         @Part("address") address: RequestBody?,

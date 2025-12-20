@@ -31,7 +31,8 @@ import com.wexec.sempati.feature.main.component.discovery.DiscoveryPostManager
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoveryScreen(
-    viewModel: DiscoveryViewModel = hiltViewModel()
+    viewModel: DiscoveryViewModel = hiltViewModel(),
+    onProfileNameClick: (Int) -> Unit,
 ) {
     val uiDataState = viewModel.uiDataState.collectAsStateWithLifecycle()
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
@@ -96,6 +97,9 @@ fun DiscoveryScreen(
                         ) { index, post ->
                             DiscoveryPostManager.PostCard(
                                 post = post,
+                                onProfileClick = {
+                                    onProfileNameClick(it.toInt())
+                                },
                                 onLikeClick = { id -> Log.d("LikeClick", "Post ID: $id") },
                                 onCommentClick = { id -> },
                                 onDmClick = { id -> }

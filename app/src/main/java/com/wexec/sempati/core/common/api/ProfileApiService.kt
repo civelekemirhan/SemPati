@@ -1,14 +1,28 @@
 package com.wexec.sempati.core.common.api
 
 import com.wexec.sempati.core.common.data.ApiResponse
+import com.wexec.sempati.core.common.model.PatchUserRequest
 import com.wexec.sempati.core.common.model.UserDto
 import com.wexec.sempati.core.common.util.ApiConstants
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Path
 
 interface ProfileApiService {
 
     @GET(ApiConstants.User.ME)
     suspend fun getMe(): ApiResponse<UserDto>
 
+    @PATCH(ApiConstants.User.PATCH_ME)
+    suspend fun patchMe(
+        @Body patchUserRequest: PatchUserRequest
+    ): ApiResponse<UserDto>
+
+    @GET(ApiConstants.User.GET_USER_BY_ID)
+    suspend fun getUserProfileById(
+        @Path("userId") userId: Int
+    ): ApiResponse<UserDto>
 
 }

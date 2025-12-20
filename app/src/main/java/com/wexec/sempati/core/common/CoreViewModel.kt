@@ -24,7 +24,7 @@ abstract class CoreViewModel<STATE, INTENT>(
         }
     }
 
-    protected suspend fun updateUiState(uiState: UiState) {
+    protected fun updateUiState(uiState: UiState) {
         viewModelScope.launch {
             _uiState.value = uiState
         }
@@ -37,7 +37,7 @@ abstract class CoreViewModel<STATE, INTENT>(
     }
 
 
-    suspend fun errorHandling(error: BaseError) {
+    fun errorHandling(error: BaseError) {
         val uiState = when (error) {
             is BaseError.UndefinedError -> UiState.Error(message = error.message)
             else -> UiState.Error(code = error.status ?: -1, message = error.message)

@@ -100,7 +100,7 @@ fun MainScreen(mainNavController: NavHostController) {
 fun CustomBottomNavigation(
     leftItems: List<BottomNavItem>,
     rightItems: List<BottomNavItem>,
-    bottomNavController: androidx.navigation.NavHostController,
+    bottomNavController: NavHostController,
     onCenterButtonClick: () -> Unit,
     navigateToTab: (AppRoute) -> Unit
 ) {
@@ -126,8 +126,8 @@ fun CustomBottomNavigation(
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Sol taraf butonları
-                leftItems.forEach { item ->
+
+            leftItems.forEach { item ->
                     val isSelected = currentDestination?.hierarchy?.any {
                         it.hasRoute(item.route::class)
                     } == true

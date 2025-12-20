@@ -17,6 +17,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wexec.sempati.R
 import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
+import com.wexec.sempati.core.common.model.PatchUserRequest
+import com.wexec.sempati.core.common.model.PostItem
 import com.wexec.sempati.core.common.model.UserIcon
 import com.wexec.sempati.feature.main.profile.components.*
 
@@ -25,6 +27,8 @@ import com.wexec.sempati.feature.main.profile.components.*
 fun ProfileScreen(
     onLogoutClick: () -> Unit,
     onAddPet: () -> Unit,
+    onPostClick: (Long?) -> Unit,
+    onPetClick: (String) -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val uiDataState = viewModel.uiDataState.collectAsStateWithLifecycle()
@@ -42,6 +46,13 @@ fun ProfileScreen(
 
     val isRefreshing = uiState.value is UiState.Loading && !uiDataState.value.userName.isEmpty()
 
+    LaunchedEffect(uiDataState.value.isRefreshAfterSuccessProcess) {
+        if (uiDataState.value.isRefreshAfterSuccessProcess) {
+            showEditSheet = false
+            viewModel.onIntent(ProfileIntent.Refresh)
+        }
+    }
+
     UiStateHandler(
         viewModel = viewModel,
         uiState = uiState.value,
@@ -56,16 +67,23 @@ fun ProfileScreen(
 
     if (showEditSheet) {
         EditProfileBottomSheet(
+            currentNickname = uiDataState.value.userName,
             currentIconName = uiDataState.value.userAvatar,
             currentBio = uiDataState.value.userBio,
-            currentEmail = uiDataState.value.userMail,
+            currentGender = uiDataState.value.userGender,
             onDismiss = { showEditSheet = false },
-            onSave = { newIcon, newBio, newEmail, newPassword ->
-                // ViewModel.onIntent(...) çağrısı buraya
+            onSave = { nickname, selectedIconName, bioText, selectedGender ->
                 showEditSheet = false
-                val msg =
-                    if (newPassword != null) "Şifre ve Profil Güncellendi" else "Profil Güncellendi"
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                viewModel.onIntent(
+                    ProfileIntent.PatchUser(
+                        PatchUserRequest(
+                            nickname = nickname,
+                            bio = bioText,
+                            gender = selectedGender,
+                            profileIcon = selectedIconName
+                        )
+                    )
+                )
             }
         )
     }
@@ -123,7 +141,10 @@ fun ProfileScreen(
                         item(span = { GridItemSpan(3) }) {
                             Column {
                                 PaddingTitle(text = "Evcil Hayvanlarım")
-                                PetsLazyRow(pets = uiDataState.value.userPets!!)
+                                PetsLazyRow(
+                                    pets = uiDataState.value.userPets!!,
+                                    onPetClick = onPetClick
+                                )
                                 Spacer(modifier = Modifier.height(20.dp))
                             }
                         }
@@ -135,7 +156,7 @@ fun ProfileScreen(
 
                     if (!uiDataState.value.userPosts.isNullOrEmpty()) {
                         items(uiDataState.value.userPosts!!) { post ->
-                            PostGridItem(post)
+                            PostGridItem(post, onPostClick)
                         }
                     } else {
                         item(span = { GridItemSpan(3) }) {
