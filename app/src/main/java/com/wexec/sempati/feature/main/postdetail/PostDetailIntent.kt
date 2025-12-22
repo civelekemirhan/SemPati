@@ -1,4 +1,5 @@
 package com.wexec.sempati.feature.main.postdetail
 
-class PostDetailIntent {
+sealed class PostDetailIntent {
+    data class LoadPostDetail(val postId: Int) : PostDetailIntent()
 }

@@ -2,6 +2,9 @@ package com.wexec.sempati.core.common.api
 
 import com.wexec.sempati.core.common.data.ApiResponse
 import com.wexec.sempati.core.common.model.PatchUserRequest
+import com.wexec.sempati.core.common.model.Post
+import com.wexec.sempati.core.common.model.PostItem
+import com.wexec.sempati.core.common.model.PostResponseDto
 import com.wexec.sempati.core.common.model.UserDto
 import com.wexec.sempati.core.common.util.ApiConstants
 import retrofit2.http.Body

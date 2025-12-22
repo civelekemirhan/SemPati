@@ -61,7 +61,7 @@ class DiscoveryViewModel @Inject constructor(
                 page = currentPage,
                 size = PAGE_SIZE,
                 type = newFilter?.type,
-                seed = currentSeed // <--- Sabitlenen seed'i gönder
+                seed = currentSeed
             )
 
             when (response) {

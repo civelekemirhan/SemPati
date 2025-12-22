@@ -25,6 +25,7 @@ import com.wexec.sempati.navigation.util.SplashRoute
 import com.wexec.sempati.feature.main.addpost.AddPostScreen // 🚨 BU SATIRI EKLEYİN
 import com.wexec.sempati.feature.main.map.MapScreen
 import com.wexec.sempati.navigation.util.PetStoryRoute
+import com.wexec.sempati.navigation.util.PostDetailRoute
 import com.wexec.sempati.navigation.util.ProfileDetailRoute
 
 @Composable
@@ -67,7 +68,7 @@ fun MainInsideNavGraph(
                     }
                 },
                 onPostClick = { id ->
-
+                    mainNavController.navigate(PostDetailRoute(id?.toInt()?:0))
                 },
                 onPetClick = {
                     mainNavController.navigate(PetStoryRoute(it.toInt()))
