@@ -1,10 +1,10 @@
 package com.wexec.sempati.feature.auth.login
 
-import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,25 +17,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -45,11 +45,6 @@ import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.feature.auth.component.CustomButton
 import com.wexec.sempati.feature.auth.component.CustomTextField
-import com.wexec.sempati.ui.theme.colorBackgroundAuthBtn
-import com.wexec.sempati.ui.theme.colorBackgroundWelcome
-import com.wexec.sempati.ui.theme.colorGrayTone
-import com.wexec.sempati.ui.theme.colorOrange
-import com.wexec.sempati.ui.theme.dimensions
 import com.wexec.sempati.ui.theme.robotoFontFamily
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,34 +55,35 @@ fun LoginScreen(
     onNavigateToForgotPassword: () -> Unit,
     loginViewModel: LoginViewModel = hiltViewModel()
 ) {
-
     val uiState = loginViewModel.uiState.collectAsStateWithLifecycle()
     val uiDataState = loginViewModel.uiDataState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
+
+    val bgSoftLavender = Color(0xFFFFFFFF)
+    val deepElegantPurple = Color(0xFF4B2C5E)
+    val customActionColor = Color(0xFF964880)
+
     UiStateHandler(
         viewModel = loginViewModel,
         uiState = uiState.value,
-        onSuccess = { success ->
-            val success = success as UiState.Success<*>
-            success.message?.let {
-                Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
-                Log.d("LoginScreen", it.toString())
-            }
+        onSuccess = {
             onNavigateToMain()
         },
         onError = { error ->
-            val error = error as UiState.Error<*>
-            error.message?.let {
-                Toast.makeText(context, it.toString(), Toast.LENGTH_SHORT).show()
-            }
-            Log.d("LoginScreen", "Error")
+            val errorData = error as UiState.Error<*>
+            Toast.makeText(
+                context,
+                errorData.message.toString(),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     )
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.colorBackgroundWelcome,
+        containerColor = bgSoftLavender
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -95,209 +91,185 @@ fun LoginScreen(
                 .padding(innerPadding)
                 .verticalScroll(scrollState)
                 .imePadding()
-                .background(MaterialTheme.colorScheme.colorBackgroundWelcome)
-                .padding(horizontal = MaterialTheme.dimensions.paddingLarge),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .padding(horizontal = 32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            Row(
+
+            Image(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = MaterialTheme.dimensions.paddingLarge),
+                    .width(180.dp)
+                    .height(80.dp),
+                painter = painterResource(id = R.drawable.group__2_),
+                contentDescription = "App Logo",
+                contentScale = ContentScale.Fit
+            )
+
+            Text(
+                text = "GİRİŞ YAP",
+                fontFamily = robotoFontFamily,
+                fontWeight = FontWeight.Light,
+                fontSize = 15.sp,
+                letterSpacing = 1.sp,
+                color = deepElegantPurple.copy(alpha = 0.6f)
+            )
+
+            Spacer(modifier = Modifier.height(50.dp))
+
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
 
-                Column(
+
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .wrapContentHeight()
-                        .padding(horizontal = MaterialTheme.dimensions.paddingLarge),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .shadow(
+                            elevation = 10.dp,
+                            shape = RoundedCornerShape(16.dp),
+                            ambientColor = customActionColor.copy(alpha = 0.25f),
+                            spotColor = customActionColor.copy(alpha = 0.4f)
+                        )
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(
+                            width = 1.2.dp,
+                            color = deepElegantPurple.copy(alpha = 0.35f),
+                            shape = RoundedCornerShape(16.dp)
+                        )
                 ) {
-                    Text(
-                        "Giriş Yap",
-                        fontFamily = robotoFontFamily,
-                        fontWeight = FontWeight.Black,
-                        fontSize = MaterialTheme.dimensions.fontSizeExtraExtraLarge,
-                        color = Color.Black
-                    )
-                    Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingSmall))
-                    Text(
-                        "Bilgilerinizi doldurarak uygulamaya giriş yapın",
-                        fontFamily = robotoFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.colorGrayTone
+                    CustomTextField(
+                        value = uiDataState.value.userMail,
+                        placeHolderText = "E-posta",
+                        onValueChange = {
+                            loginViewModel.onIntent(
+                                LoginIntent.UsernameChanged(it)
+                            )
+                        }
                     )
                 }
 
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = 10.dp,
+                            shape = RoundedCornerShape(16.dp),
+                            ambientColor = customActionColor.copy(alpha = 0.25f),
+                            spotColor = customActionColor.copy(alpha = 0.4f)
+                        )
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(
+                            width = 1.2.dp,
+                            color = deepElegantPurple.copy(alpha = 0.35f),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                ) {
+                    CustomTextField(
+                        value = uiDataState.value.password,
+                        placeHolderText = "Şifre",
+                        isPasswordField = true,
+                        onValueChange = {
+                            loginViewModel.onIntent(
+                                LoginIntent.PasswordChanged(it)
+                            )
+                        }
+                    )
+                }
             }
 
+
             Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = onNavigateToForgotPassword) {
+                    Text(
+                        text = "Şifremi Unuttum",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        color = deepElegantPurple.copy(alpha = 0.8f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
-                    .padding(
-                        vertical = MaterialTheme.dimensions.paddingMedium,
-                        horizontal = MaterialTheme.dimensions.paddingSmall
-                    ),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                    .shadow(
+                        elevation = 12.dp,
+                        shape = RoundedCornerShape(25.dp),
+                        ambientColor = customActionColor,
+                        spotColor = customActionColor.copy(alpha = 0.8f)
+                    )
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                CustomButton(
+                    text = "Giriş Yap",
+                    backgroundColor = customActionColor
                 ) {
-                    CustomTextField(
-                        value = uiDataState.value.userMail, placeHolderText = "Mail Giriniz",
-                        onValueChange = {
-                            loginViewModel.onIntent(LoginIntent.UsernameChanged(it))
-                        },
-                    )
-                    Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
-                    CustomTextField(
-                        value = uiDataState.value.password,
-                        onValueChange = {
-                            loginViewModel.onIntent(LoginIntent.PasswordChanged(it))
-                        },
-                        placeHolderText = "Şifre Giriniz",
-                        isPasswordField = true,
-                    )
-
+                    loginViewModel.onIntent(LoginIntent.Login)
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = MaterialTheme.dimensions.paddingSmall),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
 
-                Column(
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Switch(
-                        checked = uiDataState.value.rememberMe,
-                        onCheckedChange = {
-                            loginViewModel.onIntent(
-                                LoginIntent.RememberMeChanged(
-                                    it
-                                )
-                            )
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            uncheckedThumbColor = MaterialTheme.colorScheme.colorGrayTone,
-                            checkedTrackColor = MaterialTheme.colorScheme.colorGrayTone,
-                            uncheckedTrackColor = Color.White
+            Row(
+                modifier = Modifier.padding(top = 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Switch(
+                    modifier = Modifier.scale(0.7f),
+                    checked = uiDataState.value.rememberMe,
+                    onCheckedChange = {
+                        loginViewModel.onIntent(
+                            LoginIntent.RememberMeChanged(it)
                         )
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = customActionColor,
+                        uncheckedBorderColor = deepElegantPurple.copy(alpha = 0.3f)
                     )
-                    Text(
-                        text = "Beni hatırla",
-                        fontFamily = robotoFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = MaterialTheme.dimensions.fontSizeMedium,
-                        color = MaterialTheme.colorScheme.colorGrayTone
-                    )
-                }
-
-                TextButton(
-                    onClick = {
-                        onNavigateToForgotPassword()
-                    }
-                ) {
-                    Text(
-                        "Şifremi Unuttum",
-                        fontFamily = robotoFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = MaterialTheme.dimensions.fontSizeMedium,
-                        color = MaterialTheme.colorScheme.colorOrange
-                    )
-                }
-
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        vertical = MaterialTheme.dimensions.paddingLarge,
-                        horizontal = MaterialTheme.dimensions.paddingSmall
-                    ),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    CustomButton(
-                        text = "Giriş Yap",
-                        backgroundColor = MaterialTheme.colorScheme.colorBackgroundAuthBtn,
-                    ) {
-                        loginViewModel.onIntent(LoginIntent.Login)
-                    }
-                    Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Hesabınız yok mu? ",
-                            fontFamily = robotoFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = MaterialTheme.dimensions.fontSizeMedium,
-                            color = MaterialTheme.colorScheme.colorGrayTone
-                        )
-                        TextButton(
-                            onClick = onNavigateToRegister,
-                            contentPadding = PaddingValues()
-                        ) {
-                            Text(
-                                text = "Kayıt olun",
-                                fontFamily = robotoFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = MaterialTheme.dimensions.fontSizeMedium,
-                                color = MaterialTheme.colorScheme.colorOrange
-                            )
-                        }
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = MaterialTheme.dimensions.paddingLarge),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                Image(
-                    modifier = Modifier
-                        .width(160.dp)
-                        .height(50.dp),
-                    painter = painterResource(id = R.drawable.sempatilogo),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit
                 )
-
+                Text(
+                    text = "Beni hatırla",
+                    fontSize = 13.sp,
+                    fontFamily = robotoFontFamily,
+                    color = deepElegantPurple.copy(alpha = 0.7f)
+                )
             }
 
+            Spacer(modifier = Modifier.height(48.dp))
 
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Henüz üye değil misin? ",
+                    color = deepElegantPurple.copy(alpha = 0.5f),
+                    fontSize = 14.sp
+                )
+                TextButton(
+                    onClick = onNavigateToRegister,
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        text = "Hesap Aç",
+                        fontWeight = FontWeight.Bold,
+                        color = customActionColor,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
-
-
     }
-
 }

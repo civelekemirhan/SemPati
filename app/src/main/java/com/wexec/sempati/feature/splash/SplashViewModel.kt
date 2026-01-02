@@ -36,8 +36,9 @@ class SplashViewModel @Inject constructor(
     private fun checkSession() {
         viewModelScope.launch {
             // 1. Onboarding ve Beni Hatırla Kontrolleri
-            val isOnboardingSeen = dataStoreManager.isOnboardingSeen.firstOrNull() ?: false
-            if (!isOnboardingSeen) {
+
+           val isOnboardingSeen =  dataStoreManager.isOnboardingSeen.firstOrNull() ?: false
+           if (!isOnboardingSeen) {
                 _destination.value = SplashDestination.Onboarding
                 return@launch
             }

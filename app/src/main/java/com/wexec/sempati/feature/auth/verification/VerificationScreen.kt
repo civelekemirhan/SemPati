@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -24,7 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,9 +32,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -42,15 +44,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wexec.sempati.R
 import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.feature.auth.component.CustomButton
 import com.wexec.sempati.feature.auth.register.GenderType
-import com.wexec.sempati.ui.theme.colorBackgroundAuthBtn
-import com.wexec.sempati.ui.theme.colorBackgroundWelcome
-import com.wexec.sempati.ui.theme.colorGrayTone
-import com.wexec.sempati.ui.theme.colorOrange
-import com.wexec.sempati.ui.theme.dimensions
 import com.wexec.sempati.ui.theme.robotoFontFamily
 
 @Composable
@@ -71,6 +69,10 @@ fun VerificationScreen(
     val scrollState = rememberScrollState()
     val context = LocalContext.current
 
+    val bgSoftLavender = Color(0xFFFFFFFF)
+    val deepElegantPurple = Color(0xFF4B2C5E)
+    val customActionColor = Color(0xFF964880)
+
     UiStateHandler(
         viewModel = verificationViewModel,
         uiState = uiState.value,
@@ -80,6 +82,7 @@ fun VerificationScreen(
                 Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
             }
             Log.d("VerificationScreen", "Success: ${successState.data}")
+
             when (isPasswordReset) {
                 true -> onNavigateToNewPassword(successState.data.toString())
                 else -> onNavigateToMain()
@@ -95,7 +98,7 @@ fun VerificationScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.colorBackgroundWelcome,
+        containerColor = bgSoftLavender,
         topBar = {
             Row(
                 modifier = Modifier
@@ -107,7 +110,7 @@ fun VerificationScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Geri",
-                        tint = Color.Black
+                        tint = deepElegantPurple
                     )
                 }
             }
@@ -118,74 +121,100 @@ fun VerificationScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(innerPadding)
-                .padding(horizontal = MaterialTheme.dimensions.paddingLarge)
+                .padding(horizontal = 32.dp)
                 .imePadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
 
-            Spacer(modifier = Modifier.height(20.dp))
+
+            Spacer(modifier = Modifier.height(24.dp))
+            androidx.compose.foundation.Image(
+                painter = painterResource(id = R.drawable.group__2_),
+                contentDescription = "Logo",
+                modifier = Modifier
+                    .size(width = 160.dp, height = 50.dp)
+            )
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
                 text = "Doğrulama Kodu",
                 fontFamily = robotoFontFamily,
-                fontWeight = FontWeight.Black,
-                fontSize = MaterialTheme.dimensions.fontSizeExtraExtraLarge,
-                color = Color.Black
+                fontWeight = FontWeight.Medium,
+                fontSize = 22.sp,
+                color = deepElegantPurple
             )
 
-            Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingSmall))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                 text = "Lütfen $email adresine gönderilen 6 haneli kodu giriniz.",
                 fontFamily = robotoFontFamily,
-                fontWeight = FontWeight.Normal,
-                textAlign = TextAlign.Center,
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.colorGrayTone
+                fontSize = 14.sp,
+                color = deepElegantPurple.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(36.dp))
 
             OtpTextField(
                 otpText = uiDataState.value.verificationCode,
                 onOtpTextChange = { value, _ ->
-                    verificationViewModel.onIntent(VerificationIntent.VerificationCodeChange(value))
-                }
+                    verificationViewModel.onIntent(
+                        VerificationIntent.VerificationCodeChange(value)
+                    )
+                },
+                deepElegantPurple = deepElegantPurple,
+                customActionColor = customActionColor
             )
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(36.dp))
 
-            CustomButton(
-                text = "Doğrula",
-                backgroundColor = if (uiDataState.value.isTimerExpired) Color.Gray else MaterialTheme.colorScheme.colorBackgroundAuthBtn,
-                enabled = !uiDataState.value.isTimerExpired && uiDataState.value.verificationCode.length == 6
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(
+                        elevation = 12.dp,
+                        shape = RoundedCornerShape(25.dp),
+                        ambientColor = customActionColor,
+                        spotColor = customActionColor.copy(alpha = 0.8f)
+                    )
             ) {
-                verificationViewModel.onIntent(VerificationIntent.Verify(email, isPasswordReset))
+                CustomButton(
+                    text = "Doğrula",
+                    backgroundColor = if (uiDataState.value.isTimerExpired)
+                        Color.Gray else customActionColor,
+                    enabled = !uiDataState.value.isTimerExpired &&
+                            uiDataState.value.verificationCode.length == 6
+                ) {
+                    verificationViewModel.onIntent(
+                        VerificationIntent.Verify(email, isPasswordReset)
+                    )
+                }
             }
 
             if (uiDataState.value.isTimerExpired) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Doğrulama süresi doldu.",
-                    color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp,
+                    color = Color.Red.copy(alpha = 0.7f),
                     fontFamily = robotoFontFamily
                 )
             }
 
-            Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (uiDataState.value.isTimerExpired) "Kod gelmedi mi? " else "Kalan Süre: ",
+                    text = if (uiDataState.value.isTimerExpired)
+                        "Kod gelmedi mi? "
+                    else "Kalan Süre: ",
+                    fontSize = 13.sp,
                     fontFamily = robotoFontFamily,
-                    fontSize = MaterialTheme.dimensions.fontSizeMedium,
-                    color = MaterialTheme.colorScheme.colorGrayTone
+                    color = deepElegantPurple.copy(alpha = 0.6f)
                 )
+
 
                 if (uiDataState.value.isTimerExpired) {
                     TextButton(
@@ -200,23 +229,25 @@ fun VerificationScreen(
                                     isPasswordReset = isPasswordReset
                                 )
                             )
-                        }
+                        },
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(customActionColor.copy(alpha = 0.12f))
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "Tekrar Gönder",
                             fontFamily = robotoFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = MaterialTheme.dimensions.fontSizeMedium,
-                            color = MaterialTheme.colorScheme.colorOrange
+                            fontSize = 13.sp,
+                            color = customActionColor
                         )
                     }
                 } else {
                     Text(
                         text = uiDataState.value.timerText,
-                        fontFamily = robotoFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = MaterialTheme.dimensions.fontSizeMedium,
-                        color = MaterialTheme.colorScheme.colorOrange
+                        color = customActionColor
                     )
                 }
             }
@@ -227,7 +258,9 @@ fun VerificationScreen(
 @Composable
 fun OtpTextField(
     otpText: String,
-    onOtpTextChange: (String, Boolean) -> Unit
+    onOtpTextChange: (String, Boolean) -> Unit,
+    deepElegantPurple: Color,
+    customActionColor: Color
 ) {
     BasicTextField(
         value = otpText,
@@ -237,41 +270,42 @@ fun OtpTextField(
             }
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.colorOrange),
+        cursorBrush = SolidColor(customActionColor),
         decorationBox = {
             Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 repeat(6) { index ->
-                    val char = when {
-                        index >= otpText.length -> ""
-                        else -> otpText[index].toString()
-                    }
-
+                    val char = otpText.getOrNull(index)?.toString() ?: ""
                     val isFocused = otpText.length == index
 
                     Box(
                         modifier = Modifier
-                            .width(50.dp)
-                            .height(60.dp)
-                            .padding(horizontal = 4.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White)
+                            .size(width = 48.dp, height = 58.dp)
+                            .shadow(
+                                elevation = 8.dp,
+                                shape = RoundedCornerShape(16.dp),
+                                ambientColor = customActionColor.copy(alpha = 0.2f),
+                                spotColor = customActionColor.copy(alpha = 0.35f)
+                            )
+                            .clip(RoundedCornerShape(16.dp))
                             .border(
                                 width = if (isFocused) 2.dp else 1.dp,
-                                color = if (isFocused) MaterialTheme.colorScheme.colorOrange else Color.Transparent,
-                                shape = RoundedCornerShape(12.dp)
-                            ),
+                                color = if (isFocused)
+                                    customActionColor
+                                else deepElegantPurple.copy(alpha = 0.3f),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .background(Color.White),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = char,
-                            style = MaterialTheme.typography.titleLarge,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.Black,
-                            textAlign = TextAlign.Center
+                            color = deepElegantPurple
                         )
                     }
                 }

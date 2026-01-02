@@ -5,8 +5,9 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,20 +17,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -39,10 +42,6 @@ import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.feature.auth.component.CustomButton
 import com.wexec.sempati.feature.auth.component.CustomTextField
-import com.wexec.sempati.ui.theme.colorBackgroundAuthBtn
-import com.wexec.sempati.ui.theme.colorBackgroundWelcome
-import com.wexec.sempati.ui.theme.colorGrayTone
-import com.wexec.sempati.ui.theme.dimensions
 import com.wexec.sempati.ui.theme.robotoFontFamily
 
 @Composable
@@ -55,6 +54,10 @@ fun NewPasswordScreen(
     val uiDataState = newPasswordViewModel.uiDataState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+
+    val bgSoftLavender = Color(0xFFFFFFFF)
+    val deepElegantPurple = Color(0xFF4B2C5E)
+    val customActionColor = Color(0xFF964880)
 
     UiStateHandler(
         viewModel = newPasswordViewModel,
@@ -77,7 +80,7 @@ fun NewPasswordScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.colorBackgroundWelcome,
+        containerColor = bgSoftLavender
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -85,64 +88,61 @@ fun NewPasswordScreen(
                 .padding(innerPadding)
                 .verticalScroll(scrollState)
                 .imePadding()
-                .background(MaterialTheme.colorScheme.colorBackgroundWelcome)
-                .padding(horizontal = MaterialTheme.dimensions.paddingLarge),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .padding(horizontal = 32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = MaterialTheme.dimensions.paddingLarge),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight()
-                        .padding(horizontal = MaterialTheme.dimensions.paddingLarge),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "Yeni Şifre",
-                        fontFamily = robotoFontFamily,
-                        fontWeight = FontWeight.Black,
-                        fontSize = MaterialTheme.dimensions.fontSizeExtraExtraLarge,
-                        color = Color.Black,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingSmall))
-                    Text(
-                        text = "Lütfen hesabınız için yeni bir şifre belirleyin.",
-                        fontFamily = robotoFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.colorGrayTone
-                    )
-                }
-            }
 
-            Row(
+            Spacer(modifier = Modifier.height(24.dp))
+            Image(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .padding(
-                        vertical = MaterialTheme.dimensions.paddingMedium,
-                        horizontal = MaterialTheme.dimensions.paddingSmall
-                    ),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                    .width(160.dp)
+                    .height(50.dp),
+                painter = painterResource(id = R.drawable.group__2_),
+                contentDescription = "App Logo",
+                contentScale = ContentScale.Fit
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "Yeni Şifre",
+                fontFamily = robotoFontFamily,
+                fontWeight = FontWeight.Black,
+                fontSize = 22.sp,
+                color = deepElegantPurple,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Lütfen hesabınız için yeni bir şifre belirleyin.",
+                fontFamily = robotoFontFamily,
+                fontWeight = FontWeight.Normal,
+                fontSize = 14.sp,
+                color = deepElegantPurple.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(36.dp))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(
+
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .wrapContentHeight(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .shadow(
+                            elevation = 10.dp,
+                            shape = RoundedCornerShape(16.dp),
+                            ambientColor = customActionColor.copy(alpha = 0.25f),
+                            spotColor = customActionColor.copy(alpha = 0.4f)
+                        )
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White)
                 ) {
                     CustomTextField(
                         value = uiDataState.value.password,
@@ -150,71 +150,60 @@ fun NewPasswordScreen(
                         isPasswordField = true,
                         onValueChange = {
                             newPasswordViewModel.onIntent(NewPasswordIntent.PasswordChanged(it))
-                        },
+                        }
                     )
+                }
 
-                    Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingMedium))
 
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = 10.dp,
+                            shape = RoundedCornerShape(16.dp),
+                            ambientColor = customActionColor.copy(alpha = 0.25f),
+                            spotColor = customActionColor.copy(alpha = 0.4f)
+                        )
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White)
+                ) {
                     CustomTextField(
                         value = uiDataState.value.confirmPassword,
                         placeHolderText = "Şifre Tekrar",
                         isPasswordField = true,
                         onValueChange = {
                             newPasswordViewModel.onIntent(
-                                NewPasswordIntent.ConfirmPasswordChanged(
-                                    it
-                                )
+                                NewPasswordIntent.ConfirmPasswordChanged(it)
                             )
-                        },
+                        }
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(MaterialTheme.dimensions.paddingLarge))
+            Spacer(modifier = Modifier.height(36.dp))
 
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        vertical = MaterialTheme.dimensions.paddingLarge,
-                        horizontal = MaterialTheme.dimensions.paddingSmall
-                    ),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                    .wrapContentHeight()
+                    .shadow(
+                        elevation = 12.dp,
+                        shape = RoundedCornerShape(25.dp),
+                        ambientColor = customActionColor,
+                        spotColor = customActionColor.copy(alpha = 0.8f)
+                    )
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                CustomButton(
+                    text = "Şifreyi Güncelle",
+                    backgroundColor = customActionColor,
+                    enabled = uiDataState.value.password.isNotEmpty() &&
+                            uiDataState.value.confirmPassword.isNotEmpty()
                 ) {
-                    CustomButton(
-                        text = "Şifreyi Güncelle",
-                        backgroundColor = MaterialTheme.colorScheme.colorBackgroundAuthBtn,
-                        enabled = uiDataState.value.password.isNotEmpty() &&
-                                uiDataState.value.confirmPassword.isNotEmpty()
-                    ) {
-                        newPasswordViewModel.onIntent(NewPasswordIntent.Submit(resetToken))
-                    }
+                    newPasswordViewModel.onIntent(NewPasswordIntent.Submit(resetToken))
                 }
             }
 
-            // --- LOGO ---
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = MaterialTheme.dimensions.paddingLarge),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    modifier = Modifier
-                        .width(160.dp)
-                        .height(50.dp),
-                    painter = painterResource(id = R.drawable.sempatilogo),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit
-                )
-            }
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
