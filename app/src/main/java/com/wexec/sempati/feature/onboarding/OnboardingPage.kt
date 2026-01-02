@@ -2,76 +2,104 @@ package com.wexec.sempati.feature.onboarding
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 
 @Composable
 fun OnboardingPage(item: OnboardingItem) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(item.backgroundColor)
-            .padding(horizontal = 24.dp, vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+            .background(Brush.verticalGradient(item.gradient))
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
+
+        Box(
+            modifier = Modifier
+                .size(300.dp)
+                .offset(x = (-100).dp, y = 100.dp)
+                .background(Color.White.copy(alpha = 0.05f), CircleShape)
+        )
 
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 36.dp),
+            horizontalAlignment = Alignment.Start
         ) {
-
-            Text(
-                text = item.title,
-                style = TextStyle(
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                    lineHeight = 36.sp,
-                    shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.25f),
-                        offset = Offset(2f, 2f),
-                        blurRadius = 4f
-                    ),
-                    textAlign = TextAlign.Center
-                ),
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
+            Spacer(modifier = Modifier.height(160.dp))
 
 
-            Text(
-                text = item.description,
-                fontSize = 17.sp,
-                color = Color.White.copy(alpha = 0.9f),
-                lineHeight = 22.sp,
-                letterSpacing = 0.5.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(0.8f)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = item.title,
+                    fontSize = 36.sp,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Black,
+                    lineHeight = 42.sp,
+                    letterSpacing = (-1.5).sp,
+                    color = Color.White
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+
+                Box(
+                    modifier = Modifier
+                        .width(60.dp)
+                        .height(4.dp)
+                        .background(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(Color.White, Color.White.copy(alpha = 0.2f))
+                            ),
+                            shape = RoundedCornerShape(2.dp)
+                        )
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Text(
+                    text = item.description,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Light,
+                    lineHeight = 26.sp,
+                    color = Color.White.copy(alpha = 0.75f)
+                )
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+
+            Image(
+                painter = painterResource(item.image),
+                contentDescription = null,
+                modifier = Modifier
+                    .height(320.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .padding(bottom = 40.dp)
+
             )
         }
-
-
-        Image(
-            painter = painterResource(id = item.image),
-            contentDescription = item.title,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 300.dp)
-        )
     }
 }
