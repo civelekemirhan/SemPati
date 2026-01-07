@@ -3,6 +3,7 @@ package com.wexec.sempati.feature.main.map
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +11,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,13 +21,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
@@ -35,12 +43,18 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
 import com.wexec.sempati.R
 import com.wexec.sempati.core.common.UiStateHandler
+import com.wexec.sempati.core.common.model.PostItem
+import com.wexec.sempati.core.common.model.UserIcon
+import com.wexec.sempati.core.common_ui.VideoPlayer
 import com.wexec.sempati.feature.main.map.component.VetBottomSheet
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MapScreen(
+    onClickUserName: (Int) -> Unit,
+    onContact: (Int, String, String) -> Unit,
     viewModel: MapViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -49,38 +63,58 @@ fun MapScreen(
 
     val cameraPositionState = rememberCameraPositionState()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
 
     val permissionState = rememberPermissionState(android.Manifest.permission.ACCESS_FINE_LOCATION)
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
 
     val normalMarkerBitmap = remember {
-        ContextCompat.getDrawable(context, R.drawable.marker)!!.toBitmap(64, 64)
+        ContextCompat.getDrawable(context, R.drawable.marker)!!.toBitmap(80, 80)
     }
     val selectedMarkerBitmap = remember {
-        ContextCompat.getDrawable(context, R.drawable.custom_marker_icon)!!.toBitmap(80, 80)
+        ContextCompat.getDrawable(context, R.drawable.custom_marker_icon)!!.toBitmap(110, 110)
     }
 
     UiStateHandler(viewModel = viewModel, uiState = uiState, onSuccess = {}, onError = {})
 
-    // LOGIC: Tab Seçimine Göre Veri Çekme
+
+    fun centerOnUser() {
+        scope.launch {
+            val hasPermission = ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (hasPermission) {
+                val location =
+                    fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+                        .await()
+                location?.let {
+                    cameraPositionState.animate(
+                        CameraUpdateFactory.newLatLngZoom(LatLng(it.latitude, it.longitude), 15f),
+                        1000
+                    )
+                }
+            } else {
+                permissionState.launchPermissionRequest()
+            }
+        }
+    }
+
     LaunchedEffect(key1 = permissionState.status.isGranted, key2 = state.selectedTab) {
-        val hasLocationPermission = ContextCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.ACCESS_FINE_LOCATION
+        val hasPermission = ContextCompat.checkSelfPermission(
+            context, android.Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
-        if (!hasLocationPermission) {
+        if (!hasPermission) {
             permissionState.launchPermissionRequest()
             return@LaunchedEffect
         }
 
-        // Konumu al
         val location = runCatching {
             fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).await()
         }.getOrNull()
 
         location?.let { loc ->
-            // İlk açılışta veya konum değiştiğinde kamerayı odakla
             if (cameraPositionState.position.target.latitude == 0.0) {
                 cameraPositionState.animate(
                     CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), 15f),
@@ -89,19 +123,11 @@ fun MapScreen(
             }
 
             val currentTab = MapTab.entries[state.selectedTab]
-
-            // 1. Durum: Google Servisi (Veteriner veya Pet Sitter)
             if (currentTab.googleType != null) {
                 viewModel.onIntent(
-                    MapIntent.LoadNearbyVets(
-                        latitude = loc.latitude,
-                        longitude = loc.longitude,
-                        type = currentTab.googleType
-                    )
+                    MapIntent.LoadNearbyVets(loc.latitude, loc.longitude, currentTab.googleType)
                 )
-            }
-            // 2. Durum: Backend Post Servisi (Adoption, Lost, Caretaker)
-            else if (currentTab.postType != null) {
+            } else if (currentTab.postType != null) {
                 viewModel.onIntent(
                     MapIntent.LoadNearbyPetsPost(
                         latitude = loc.latitude,
@@ -123,13 +149,14 @@ fun MapScreen(
             cameraPositionState = cameraPositionState,
             properties = MapProperties(isMyLocationEnabled = permissionState.status.isGranted),
             uiSettings = MapUiSettings(
-                myLocationButtonEnabled = false,
-                zoomControlsEnabled = false
-            )
-        ) {
+                myLocationButtonEnabled = false, zoomControlsEnabled = false, compassEnabled = false
+            ),
+            onMapClick = {
+                viewModel.onIntent(MapIntent.SelectVet(null))
+                viewModel.onIntent(MapIntent.SelectPost(null))
+            }) {
             if (permissionState.status.isGranted) {
 
-                // 1. GOOGLE PLACE MARKERLARI (Vet & Pet Sitter)
                 state.vets.forEach { vet ->
                     val isSelected =
                         state.selectedVet?.name.toString().lowercase() == vet.name.lowercase()
@@ -139,42 +166,33 @@ fun MapScreen(
                                 vet.geometry.location.lat,
                                 vet.geometry.location.lng
                             )
-                        ),
-                        title = vet.name,
-                        onClick = {
+                        ), title = vet.name, onClick = {
                             viewModel.onIntent(MapIntent.SelectVet(vet))
+                            true
+                        }, icon = BitmapDescriptorFactory.fromBitmap(
+                            if (isSelected) selectedMarkerBitmap else normalMarkerBitmap
+                        ), zIndex = if (isSelected) 10f else 1f
+                    )
+                }
+
+                state.posts?.forEach { post ->
+                    val isSelected = state.selectedPost?.id == post.id
+                    Marker(
+                        state = MarkerState(LatLng(post.latitude ?: 0.0, post.longitude ?: 0.0)),
+                        title = post.type,
+                        onClick = {
+                            viewModel.onIntent(MapIntent.SelectPost(post))
                             true
                         },
                         icon = BitmapDescriptorFactory.fromBitmap(
                             if (isSelected) selectedMarkerBitmap else normalMarkerBitmap
                         ),
-                        zIndex = if (isSelected) 1f else 0f
+                        zIndex = if (isSelected) 10f else 1f
                     )
-                }
-
-                state.posts?.let { it ->
-                    it.forEach { post ->
-                        // Not: Post modelinde latitude ve longitude fieldları olduğunu varsayıyorum
-                        Marker(
-                            state = MarkerState(
-                                LatLng(
-                                    post.latitude ?: 0.0,
-                                    post.longitude ?: 0.0
-                                )
-                            ),
-                            title = post.type, // veya post.name
-                            onClick = {
-                                // İstersen post detay için buraya action ekle
-                                true
-                            },
-                            icon = BitmapDescriptorFactory.fromBitmap(normalMarkerBitmap)
-                        )
-                    }
                 }
             }
         }
 
-        // FİLTRE BADGE LİSTESİ
         LazyRow(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -184,51 +202,272 @@ fun MapScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             itemsIndexed(MapTab.entries) { index, tab ->
-                val isSelected = state.selectedTab == index
                 FilterBadge(
                     text = tab.label,
-                    isSelected = isSelected,
-                    onClick = {
-                        viewModel.onIntent(MapIntent.OnTabSelected(index))
-                    }
-                )
+                    isSelected = state.selectedTab == index,
+                    onClick = { viewModel.onIntent(MapIntent.OnTabSelected(index)) })
             }
         }
 
-        // VET BOTTOM SHEET
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 40.dp, end = 16.dp)
+        ) {
+            FloatingActionButton(
+                onClick = { centerOnUser() },
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary,
+                shape = CircleShape
+            ) {
+                Icon(Icons.Default.MyLocation, contentDescription = "Konumuma Git")
+            }
+        }
+
         state.selectedVet?.let { vet ->
             ModalBottomSheet(
                 sheetState = sheetState,
-                onDismissRequest = { viewModel.onIntent(MapIntent.SelectVet(null)) }
+                onDismissRequest = { viewModel.onIntent(MapIntent.SelectVet(null)) },
+                containerColor = MaterialTheme.colorScheme.surface
             ) {
-                VetBottomSheet(
-                    vet = vet,
+                VetBottomSheet(vet = vet, onNavigate = {
+                    openNavigation(
+                        context,
+                        vet.geometry.location.lat,
+                        vet.geometry.location.lng
+                    )
+                }, onDismiss = { viewModel.onIntent(MapIntent.SelectVet(null)) })
+            }
+        }
+
+        state.selectedPost?.let { post ->
+            ModalBottomSheet(
+                sheetState = sheetState,
+                onDismissRequest = { viewModel.onIntent(MapIntent.SelectPost(null)) },
+                containerColor = MaterialTheme.colorScheme.surface,
+                dragHandle = null
+            ) {
+                PostDetailBottomSheet(
+                    post = post,
+                    onDismiss = { viewModel.onIntent(MapIntent.SelectPost(null)) },
                     onNavigate = {
-                        val uri =
-                            Uri.parse("google.navigation:q=${vet.geometry.location.lat},${vet.geometry.location.lng}")
-                        context.startActivity(
-                            Intent(
-                                Intent.ACTION_VIEW,
-                                uri
-                            ).apply { setPackage("com.google.android.apps.maps") })
+                        openNavigation(context, post.latitude ?: 0.0, post.longitude ?: 0.0)
                     },
-                    onDismiss = { viewModel.onIntent(MapIntent.SelectVet(null)) }
-                )
+                    onClickUserName = { userId ->
+                        onClickUserName(userId)
+                    },
+                    onContact = { userId, userName, userIcon ->
+                        onContact(userId, userName, userIcon)
+                    })
             }
         }
     }
 }
 
 @Composable
-fun FilterBadge(
-    text: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
+fun PostDetailBottomSheet(
+    post: PostItem,
+    onDismiss: () -> Unit,
+    onNavigate: () -> Unit,
+    onClickUserName: (Int) -> Unit,
+    onContact: (Int, String, String) -> Unit
 ) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 24.dp)
+    ) {
+        // --- BAŞLIK VE KAPAT BUTONU ---
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = post.type ?: "İlan Detayı",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .background(Color.LightGray.copy(alpha = 0.2f), CircleShape)
+                    .size(32.dp)
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Kapat",
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        }
+
+        Divider(color = Color.LightGray.copy(0.3f))
+
+        // --- MEDYA ALANI (VİDEO/RESİM) ---
+        val mediaUrl = post.mediaUrls?.firstOrNull()
+
+        if (mediaUrl != null) {
+            // URL Video mu kontrol et
+            val isVideo = mediaUrl.lowercase().endsWith(".mp4") ||
+                    mediaUrl.lowercase().endsWith(".mov") ||
+                    mediaUrl.lowercase().contains("video")
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(250.dp) // Video için biraz daha yükseklik iyi olur
+                    .background(Color.Black) // Medya için siyah fon
+            ) {
+                if (isVideo) {
+                    VideoPlayer(
+                        uri = Uri.parse(mediaUrl),
+                        shouldPlay = true,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    // Resim
+                    AsyncImage(
+                        model = mediaUrl,
+                        contentDescription = "Post Media",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+
+        // --- İÇERİK BİLGİLERİ ---
+        Column(modifier = Modifier.padding(16.dp)) {
+            // Profil ve İsim
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (post.user?.profileIcon != null) {
+                        val iconSelector: Int =
+                            UserIcon.entries.find { it.displayName == post.user?.profileIcon }?.iconResId
+                                ?: R.drawable.anonim
+                        Image(
+                            painter = painterResource(iconSelector),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Text(
+                            text = post.user?.nickname?.take(1)?.uppercase() ?: "?",
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.clickable(
+                        onClick = {
+                            post.user?.id?.let { it ->
+                                onClickUserName(it.toInt())
+                            }
+                        })
+                ) {
+                    Text(
+                        text = post.user?.nickname ?: "Anonim Kullanıcı",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = post.createdAt ?: "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = post.description ?: "Açıklama bulunmuyor.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Butonlar
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = onNavigate,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Directions,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Yol Tarifi")
+                }
+
+                Button(
+                    onClick = {
+                        post.user?.let { it ->
+                            it.id?.let { id ->
+                                onContact(id.toInt(), it.nickname ?: "", it.profileIcon ?: "ICON")
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Message,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("İletişim")
+                }
+            }
+        }
+    }
+}
+
+fun openNavigation(context: android.content.Context, lat: Double, lng: Double) {
+    val uri = Uri.parse("google.navigation:q=$lat,$lng")
+    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+        setPackage("com.google.android.apps.maps")
+    }
+    try {
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        context.startActivity(
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng")
+            )
+        )
+    }
+}
+
+@Composable
+fun FilterBadge(text: String, isSelected: Boolean, onClick: () -> Unit) {
     val backgroundColor =
-        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+        if (isSelected) Color(0xFF964880) else Color.White
     val contentColor =
-        if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+        if (isSelected) Color.White else Color.Black
     val borderColor = if (isSelected) Color.Transparent else Color.LightGray
 
     Box(
@@ -238,9 +477,7 @@ fun FilterBadge(
             .background(backgroundColor)
             .border(1.dp, borderColor, CircleShape)
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
+            .padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
         Text(
             text = text,
             color = contentColor,

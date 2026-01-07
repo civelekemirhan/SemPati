@@ -1,6 +1,5 @@
 package com.wexec.sempati.core.common.model
 
-import com.wexec.sempati.feature.auth.register.GenderType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -64,6 +63,8 @@ data class PostItem(
 
     @SerialName("taggedPetIds")
     val taggedPetIds: List<Long>?,
+
+    val isLiked: Boolean = false
 
     )
 

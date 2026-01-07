@@ -2,7 +2,7 @@ package com.wexec.sempati.feature.main.addpost
 
 import android.net.Uri
 import com.wexec.sempati.core.common.model.PetDto
-import com.wexec.sempati.feature.main.component.data.Post
+import com.wexec.sempati.feature.main.discovery.component.data.Post
 import okhttp3.MultipartBody
 
 data class AddPostDataState(

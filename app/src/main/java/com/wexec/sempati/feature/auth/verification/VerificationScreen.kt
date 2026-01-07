@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -274,7 +275,8 @@ fun OtpTextField(
         decorationBox = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                // Boşluğu biraz azalttık ki küçük ekranlarda kutular çok küçülmesin
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 repeat(6) { index ->
@@ -283,7 +285,8 @@ fun OtpTextField(
 
                     Box(
                         modifier = Modifier
-                            .size(width = 48.dp, height = 58.dp)
+                            .weight(1f)
+                            .aspectRatio(0.83f)
                             .shadow(
                                 elevation = 8.dp,
                                 shape = RoundedCornerShape(16.dp),
@@ -305,7 +308,8 @@ fun OtpTextField(
                             text = char,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = deepElegantPurple
+                            color = deepElegantPurple,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }

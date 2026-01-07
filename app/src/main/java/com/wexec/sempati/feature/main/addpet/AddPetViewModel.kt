@@ -26,6 +26,7 @@ class AddPetViewModel @Inject constructor(private val petRepository: PetReposito
                     petProfilePictureUrl = intent.part
                 )
             }
+
             is AddPetIntent.SetIsNeutered -> updateState { copy(isNeutered = intent.isNeutered) }
 
             AddPetIntent.CreatePet -> {
@@ -42,8 +43,12 @@ class AddPetViewModel @Inject constructor(private val petRepository: PetReposito
                     )
 
                     when (response) {
-                        is BaseResponse.Success ->
+                        is BaseResponse.Success -> {
                             updateUiState(UiState.Success(response.data, "Başarılı"))
+                            updateState {
+                                AddPetDataState()
+                            }
+                        }
 
                         is BaseResponse.Error ->
                             errorHandling(response.error)

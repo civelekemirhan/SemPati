@@ -22,7 +22,14 @@ class MapViewModel @Inject constructor(
             is MapIntent.LoadNearbyVets -> loadNearbyVets(intent)
             is MapIntent.LoadNearbyPetsPost -> loadNearbyPetsPost(intent)
             is MapIntent.OnTabSelected -> updateState { copy(selectedTab = intent.index) }
-            is MapIntent.SelectVet -> updateState { copy(selectedVet = intent.vet) }
+
+            is MapIntent.SelectVet -> updateState {
+                copy(selectedVet = intent.vet, selectedPost = null)
+            }
+
+            is MapIntent.SelectPost -> updateState {
+                copy(selectedPost = intent.post, selectedVet = null)
+            }
         }
     }
 

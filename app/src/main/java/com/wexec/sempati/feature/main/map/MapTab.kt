@@ -6,8 +6,8 @@ enum class MapTab(
     val postType: String? = null
 ) {
     VETERINARY("Veteriner", googleType = "veterinary_care"),
-    PET_SITTER("Ivırzıvırcı", googleType = "pet_store"),
-    CARETAKER("İlgilenen", postType = "CARETAKER"),
+    PET_SITTER("Pet Shop", googleType = "pet_store"),
+    CARETAKER("Bakıcı", postType = "CARETAKER"),
     ADOPTION("Sahiplendirme", postType = "ADOPTION"),
     LOST("Kayıp", postType = "LOST");
 }

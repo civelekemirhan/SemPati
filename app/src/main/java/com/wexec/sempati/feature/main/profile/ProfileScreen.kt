@@ -15,10 +15,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wexec.sempati.R
+import com.wexec.sempati.core.common.LocalGlobalUiViewModel
 import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.core.common.model.PatchUserRequest
-import com.wexec.sempati.core.common.model.PostItem
 import com.wexec.sempati.core.common.model.UserIcon
 import com.wexec.sempati.feature.main.profile.components.*
 
@@ -34,7 +34,8 @@ fun ProfileScreen(
     val uiDataState = viewModel.uiDataState.collectAsStateWithLifecycle()
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-
+    val globalUiViewModel = LocalGlobalUiViewModel.current
+    val isProfileLoadingByGlobal = globalUiViewModel.isProfileLoading.collectAsStateWithLifecycle()
     var showEditSheet by remember { mutableStateOf(false) }
     val scrollState = rememberLazyGridState()
 
@@ -53,10 +54,26 @@ fun ProfileScreen(
         }
     }
 
+    LaunchedEffect(isProfileLoadingByGlobal.value) {
+        if (isProfileLoadingByGlobal.value) {
+            viewModel.onIntent(ProfileIntent.Refresh)
+            globalUiViewModel.setProfileLoading(false)
+        }
+    }
+
     UiStateHandler(
         viewModel = viewModel,
         uiState = uiState.value,
-        onSuccess = { },
+        onSuccess = { success ->
+            val successState = success as UiState.Success<*>
+            if (successState.message == "BACK") {
+                onLogoutClick()
+            }
+            if (successState.message == "İşlem Başarılı" && !uiDataState.value.isRefreshAfterSuccessProcess) {
+                Toast.makeText(context, "İşlem Başarılı", Toast.LENGTH_SHORT).show()
+                showEditSheet = false
+            }
+        },
         onError = { error ->
             val errorState = error as UiState.Error<*>
             errorState.message?.let {
@@ -72,8 +89,7 @@ fun ProfileScreen(
             currentBio = uiDataState.value.userBio,
             currentGender = uiDataState.value.userGender,
             onDismiss = { showEditSheet = false },
-            onSave = { nickname, selectedIconName, bioText, selectedGender ->
-                showEditSheet = false
+            onSaveProfile = { nickname, selectedIconName, bioText, selectedGender ->
                 viewModel.onIntent(
                     ProfileIntent.PatchUser(
                         PatchUserRequest(
@@ -84,6 +100,17 @@ fun ProfileScreen(
                         )
                     )
                 )
+            },
+            onChangePassword = { currentPassword, newPassword ->
+                viewModel.onIntent(
+                    ProfileIntent.SetPassword(
+                        currentPassword = currentPassword,
+                        newPassword = newPassword
+                    )
+                )
+            },
+            onDeleteAccount = {
+                viewModel.onIntent(ProfileIntent.DeleteUser)
             }
         )
     }
@@ -99,7 +126,6 @@ fun ProfileScreen(
             userAvatar = uiDataState.value.userAvatar,
             onLogoutClick = {
                 viewModel.onIntent(ProfileIntent.LogOut)
-                onLogoutClick()
             },
             onAddPetClick = onAddPet
         )

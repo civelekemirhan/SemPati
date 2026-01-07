@@ -23,7 +23,6 @@ fun <T> ApiResponse<T>.toBaseResponse(): BaseResponse<T> {
             )
         }
         else -> {
-            Log.d("BaseResponse", "buraya düştü ")
             val msg = error?.message ?: getDefaultErrorMessage(code)
             val iCode = error?.internalCode ?: ""
             val eCode = error?.errorCode ?: code

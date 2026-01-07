@@ -1,60 +1,54 @@
 package com.wexec.sempati.feature.main
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.wexec.sempati.navigation.util.AddPostRoute
-import com.wexec.sempati.navigation.util.AppRoute
-import com.wexec.sempati.navigation.util.ChatRoute
-import com.wexec.sempati.navigation.util.DiscoveryRoute
-import com.wexec.sempati.navigation.util.MapRoute
-import com.wexec.sempati.navigation.util.ProfileRoute
+import com.wexec.sempati.R
+import com.wexec.sempati.core.common.LocalGlobalUiViewModel
+import com.wexec.sempati.feature.main.chat.chat_recent.ChatRecentViewModel
+import com.wexec.sempati.navigation.util.*
 
 data class BottomNavItem(
     val title: String,
     val route: AppRoute,
-    val icon: ImageVector
+    val iconRes: Int? = null,
+    val iconVector: ImageVector? = null,
+    val isFab: Boolean = false
 )
 
-
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun MainScreen(mainNavController: NavHostController) {
+
+    val globalViewModel = LocalGlobalUiViewModel.current
+    val chatRecentViewModel: ChatRecentViewModel = hiltViewModel()
+
+    LaunchedEffect(Unit) {
+        globalViewModel.connectSocket()
+    }
+
     val bottomNavController = rememberNavController()
 
     val navigateToTab: (AppRoute) -> Unit = { route ->
@@ -67,21 +61,18 @@ fun MainScreen(mainNavController: NavHostController) {
         }
     }
 
-    val leftItems = listOf(
-        BottomNavItem("Keşfet", DiscoveryRoute, Icons.Default.Home),
-        BottomNavItem("Harita", MapRoute, Icons.Default.LocationOn),
-    )
-
-    val rightItems = listOf(
-        BottomNavItem("Sohbet", ChatRoute, Icons.Default.Send),
-        BottomNavItem("Profil", ProfileRoute, Icons.Default.Person)
+    val navItems = listOf(
+        BottomNavItem("Keşfet", DiscoveryRoute, iconRes = R.drawable.discovery_icon),
+        BottomNavItem("Harita", MapRoute, iconRes = R.drawable.map_icon),
+        BottomNavItem("", AddPostRoute, iconRes = R.drawable.add_btn_ic, isFab = true),
+        BottomNavItem("Sohbet", ChatRecentRoute, iconVector = Icons.AutoMirrored.Filled.Send),
+        BottomNavItem("Profil", ProfileRoute, iconRes = R.drawable.profile_icon)
     )
 
     Scaffold(
         bottomBar = {
             CustomBottomNavigation(
-                leftItems = leftItems,
-                rightItems = rightItems,
+                items = navItems,
                 bottomNavController = bottomNavController,
                 onCenterButtonClick = { navigateToTab(AddPostRoute) },
                 navigateToTab = navigateToTab
@@ -91,15 +82,15 @@ fun MainScreen(mainNavController: NavHostController) {
         MainInsideNavGraph(
             innerPadding = innerPadding,
             mainNavController = mainNavController,
-            navController = bottomNavController
+            navController = bottomNavController,
+            chatRecentViewModel = chatRecentViewModel
         )
     }
 }
 
 @Composable
 fun CustomBottomNavigation(
-    leftItems: List<BottomNavItem>,
-    rightItems: List<BottomNavItem>,
+    items: List<BottomNavItem>,
     bottomNavController: NavHostController,
     onCenterButtonClick: () -> Unit,
     navigateToTab: (AppRoute) -> Unit
@@ -107,110 +98,95 @@ fun CustomBottomNavigation(
     val navBackStackEntry by bottomNavController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    Box(
+    Surface(
+        color = Color.White,
+        shadowElevation = 20.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        // Bottom Navigation Bar
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .height(80.dp)
-                    .padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-            leftItems.forEach { item ->
-                    val isSelected = currentDestination?.hierarchy?.any {
-                        it.hasRoute(item.route::class)
-                    } == true
-
-                    BottomNavItemButton(
-                        item = item,
-                        isSelected = isSelected,
-                        onClick = { navigateToTab(item.route) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                rightItems.forEach { item ->
-                    val isSelected = currentDestination?.hierarchy?.any {
-                        it.hasRoute(item.route::class)
-                    } == true
-
-                    BottomNavItemButton(
-                        item = item,
-                        isSelected = isSelected,
-                        onClick = { navigateToTab(item.route) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding(),
-            contentAlignment = Alignment.Center
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .height(70.dp)
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            FloatingActionButton(
-                onClick = onCenterButtonClick,
-                shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White,
-                elevation = FloatingActionButtonDefaults.elevation(6.dp),
-                modifier = Modifier
-                    .size(64.dp)
-                    .offset(y = (-40).dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Ekle",
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
-    }
-}
+            items.forEach { item ->
+                // Tıklama efekti (Ripple) kaldırmak için InteractionSource kullanıyoruz
+                val interactionSource = remember { MutableInteractionSource() }
 
-@Composable
-fun BottomNavItemButton(
-    item: BottomNavItem,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = modifier
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = item.icon,
-                contentDescription = item.title,
-                tint = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray
-            )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = {
+                                if (item.isFab) onCenterButtonClick()
+                                else navigateToTab(item.route)
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (item.isFab) {
+                        if (item.iconRes != null) {
+                            Icon(
+                                painter = painterResource(id = item.iconRes),
+                                contentDescription = "Ekle",
+                                tint = Color.Unspecified,
+                                modifier = Modifier.size(56.dp)
+                            )
+                        } else if (item.iconVector != null) {
+                            Icon(
+                                imageVector = item.iconVector,
+                                contentDescription = "Ekle",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(56.dp)
+                            )
+                        }
+                    } else {
+                        // --- NORMAL BUTONLAR ---
+                        val isSelected = currentDestination?.hierarchy?.any {
+                            it.hasRoute(item.route::class)
+                        } == true
+
+                        val iconColor = if (isSelected) Color.Black else Color.Gray
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            if (item.iconRes != null) {
+                                Icon(
+                                    painter = painterResource(id = item.iconRes),
+                                    contentDescription = item.title,
+                                    tint = iconColor,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            } else if (item.iconVector != null) {
+                                Icon(
+                                    imageVector = item.iconVector,
+                                    contentDescription = item.title,
+                                    tint = iconColor,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+
+                            if (item.title.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = iconColor,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

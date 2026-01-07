@@ -1,12 +1,10 @@
 package com.wexec.sempati.feature.main
 
-import androidx.compose.foundation.layout.Box
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -15,24 +13,29 @@ import com.wexec.sempati.feature.main.discovery.DiscoveryScreen
 import com.wexec.sempati.feature.main.profile.ProfileScreen
 import com.wexec.sempati.navigation.util.AddPetRoute
 import com.wexec.sempati.navigation.util.AddPostRoute
-import com.wexec.sempati.navigation.util.ChatRoute
 import com.wexec.sempati.navigation.util.DiscoveryRoute
 import com.wexec.sempati.navigation.util.LoginRoute
 import com.wexec.sempati.navigation.util.MainGraph
 import com.wexec.sempati.navigation.util.MapRoute
 import com.wexec.sempati.navigation.util.ProfileRoute
-import com.wexec.sempati.navigation.util.SplashRoute
 import com.wexec.sempati.feature.main.addpost.AddPostScreen // 🚨 BU SATIRI EKLEYİN
+import com.wexec.sempati.feature.main.chat.chat_recent.ChatRecentScreen
+import com.wexec.sempati.feature.main.chat.chat_recent.ChatRecentViewModel
 import com.wexec.sempati.feature.main.map.MapScreen
+import com.wexec.sempati.navigation.util.ChatDetailRoute
+import com.wexec.sempati.navigation.util.ChatRecentRoute
 import com.wexec.sempati.navigation.util.PetStoryRoute
 import com.wexec.sempati.navigation.util.PostDetailRoute
 import com.wexec.sempati.navigation.util.ProfileDetailRoute
+import com.wexec.sempati.navigation.util.ReelsScreenRoute
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun MainInsideNavGraph(
     navController: NavHostController,
     mainNavController: NavHostController,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    chatRecentViewModel: ChatRecentViewModel
 ) {
     NavHost(
         navController = navController,
@@ -45,20 +48,53 @@ fun MainInsideNavGraph(
                     mainNavController.navigate(
                         ProfileDetailRoute(userId)
                     )
+                },
+                onDmClick = { recipientId, recipientName, recipientAvatar ->
+                    mainNavController.navigate(
+                        ChatDetailRoute(
+                            recipientId,
+                            recipientName,
+                            recipientAvatar
+                        )
+                    )
+                },
+                onReelsClick = {
+                    mainNavController.navigate(
+                        ReelsScreenRoute
+                    )
                 }
             )
         }
         composable<MapRoute> {
-            MapScreen()
+            MapScreen(
+                onContact = { recipientId, recipientName, recipientIcon ->
+                    mainNavController.navigate(
+                        ChatDetailRoute(
+                            recipientId, recipientName, recipientIcon
+                        )
+                    )
+                },
+                onClickUserName = { userId ->
+                    mainNavController.navigate(ProfileDetailRoute(userId))
+                }
+            )
         }
         composable<AddPostRoute> {
             AddPostScreen(navController = navController)
         }
-        composable<ChatRoute> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) { Text("Chat Ekranı") }
+        composable<ChatRecentRoute> {
+            ChatRecentScreen(
+                viewModel = chatRecentViewModel,
+                onChatClick = { recipientId, recipientName, recipientAvatar ->
+                    mainNavController.navigate(
+                        ChatDetailRoute(
+                            recipientId,
+                            recipientName,
+                            recipientAvatar ?: "ICON"
+                        )
+                    )
+                }
+            )
         }
         composable<ProfileRoute> {
             ProfileScreen(

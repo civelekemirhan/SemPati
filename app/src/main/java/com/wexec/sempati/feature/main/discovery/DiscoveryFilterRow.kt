@@ -1,6 +1,5 @@
 package com.wexec.sempati.feature.main.discovery
 
-// Gerekli Importlar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,11 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.wexec.sempati.feature.main.component.data.Post // Veya PostType nerede tanımlıysa
+import com.wexec.sempati.feature.main.discovery.component.data.Post // Veya PostType nerede tanımlıysa
 
 data class FilterOption(
     val label: String,
-    val type: Post.PostType? // Senin Post class'ındaki enum
+    val type: Post.PostType?
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,8 +54,9 @@ fun DiscoveryFilterRow(
                 },
                 label = { Text(filter.label) },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    selectedContainerColor = Color(0xFF964880),
+                    selectedLabelColor = Color.White
+
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,

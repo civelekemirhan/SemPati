@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "368654024820",
+    "project_id": "sempati-5ca33",
+    "storage_bucket": "sempati-5ca33.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:368654024820:android:3f4ebabc25554d96e91121",
+        "android_client_info": {
+          "package_name": "com.wexec.sempati"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBN0T7RQ9IP_8CEXF1nOAGWPjbEpoaV9c0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:368654024820:android:e23bc19c2eec8b43e91121",
+        "android_client_info": {
+          "package_name": "com.wexec.sempati.debug"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBN0T7RQ9IP_8CEXF1nOAGWPjbEpoaV9c0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

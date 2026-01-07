@@ -7,6 +7,7 @@ plugins {
     id("com.google.dagger.hilt.android")
     id("com.google.devtools.ksp")
     kotlin("plugin.serialization")
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -24,6 +25,8 @@ android {
 
     val prodUrl: String = localProps.getProperty("BASE_URL", "https://api.prod.com/")
     val localUrl: String = localProps.getProperty("LOCAL_URL", "http://10.0.2.2:8080/")
+    val prodSocketUrl: String = localProps.getProperty("BASE_WEB_SOCKET_URL", "")
+    val localSocketUrl: String = localProps.getProperty("LOCAL_WEB_SOCKET_URL", "")
     val mapsKey: String = localProps.getProperty("MAPS_API_KEY", "")
 
 
@@ -39,16 +42,22 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "BASE_URL", "\"$localUrl\"")
-            buildConfigField("String", "MAPS_API_KEY", "\"$mapsKey\"")
+            applicationIdSuffix = ".debug"
 
+            resValue("string", "app_name", "Sempati Dev")
+
+            buildConfigField("String", "BASE_URL", "\"$localUrl\"")
+            buildConfigField("String", "WEB_SOCKET_URL", "\"$localSocketUrl\"")
+            buildConfigField("String", "MAPS_API_KEY", "\"$mapsKey\"")
         }
         release {
+            resValue("string", "app_name", "Sempati")
+
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             buildConfigField("String", "BASE_URL", "\"$prodUrl\"")
+            buildConfigField("String", "WEB_SOCKET_URL", "\"$prodSocketUrl\"")
             buildConfigField("String", "MAPS_API_KEY", "\"$mapsKey\"")
-
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -98,8 +107,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
-    implementation("com.google.dagger:hilt-android:2.52")
-    ksp("com.google.dagger:hilt-android-compiler:2.52")
+    implementation("com.google.dagger:hilt-android:2.55")
+    ksp("com.google.dagger:hilt-android-compiler:2.55")
 
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
@@ -131,4 +140,25 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
     implementation("com.google.accompanist:accompanist-permissions:0.34.0")
 
+    implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
+    implementation("com.google.firebase:firebase-analytics")
+
+    implementation("com.google.firebase:firebase-messaging-ktx:23.4.0")
+
+    implementation("com.github.NaikSoftware:StompProtocolAndroid:1.6.6")
+
+    implementation("io.reactivex.rxjava2:rxandroid:2.1.1")
+    implementation("io.reactivex.rxjava2:rxjava:2.2.21")
+
+    implementation("androidx.media3:media3-exoplayer:1.2.0")
+    implementation("androidx.media3:media3-ui:1.2.0")
+
+    implementation("io.coil-kt:coil-video:2.6.0")
+
+    implementation("androidx.media3:media3-database:1.2.0")
+    implementation("androidx.media3:media3-datasource:1.2.0")
+    implementation("androidx.media3:media3-exoplayer:1.2.0")
+
+
+    implementation("com.github.AbedElazizShe:LightCompressor:1.2.3")
 }

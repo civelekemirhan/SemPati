@@ -1,29 +1,21 @@
 package com.wexec.sempati.feature.main.addpost
 
+import android.content.Context
+import android.content.Intent
+import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,59 +24,32 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import coil.decode.VideoFrameDecoder
+import coil.request.ImageRequest
 import com.google.android.gms.location.LocationServices
+import com.wexec.sempati.core.common.LocalGlobalUiViewModel
+import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.core.common.model.PetDto
-import com.wexec.sempati.feature.main.component.data.Post
-import com.wexec.sempati.ui.theme.FormBorderColor
-import com.wexec.sempati.ui.theme.FormContainerColor
-import com.wexec.sempati.ui.theme.InputBackgroundColor
-import com.wexec.sempati.ui.theme.PrimaryColor
-import com.wexec.sempati.ui.theme.SurfaceColor
-import com.wexec.sempati.ui.theme.TextPrimary
-import com.wexec.sempati.ui.theme.TextSecondary
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.toRequestBody
+import com.wexec.sempati.feature.main.discovery.component.data.Post
+import com.wexec.sempati.ui.theme.*
 
 @Composable
 fun AddPostScreen(
@@ -95,27 +60,120 @@ fun AddPostScreen(
     val uiState by viewModel.uiState.collectAsState()
     val onIntent: (AddPostIntent) -> Unit = remember { viewModel::onIntent }
     val context = LocalContext.current
+    val globalUiViewModel = LocalGlobalUiViewModel.current
+    val isAddPostScreenRefreshByGlobal =
+        globalUiViewModel.isAddPostLoading.collectAsStateWithLifecycle()
 
+    // Video oynatma state'i ve Dialog kaldırıldı
+
+    val listState = rememberLazyListState()
+    val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     UiStateHandler(
         viewModel = viewModel,
         uiState = uiState,
-        onSuccess = {},
-        onError = {}
+        onSuccess = { success ->
+            success as UiState.Success<*>
+            if (!success.message.isNullOrEmpty()) {
+                Toast.makeText(context, success.message, Toast.LENGTH_SHORT).show()
+                globalUiViewModel.setProfileLoading(true)
+                globalUiViewModel.setDiscoveryLoading(true)
+                navController.popBackStack()
+            }
+        },
+        onError = { error ->
+            error as UiState.Error<*>
+            Toast.makeText(context, error.message.toString(), Toast.LENGTH_SHORT).show()
+        }
     )
 
-    val mediaPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val granted = permissions.values.all { it }
-        onIntent(AddPostIntent.SetMediaPermission(granted))
+    LaunchedEffect(isImeVisible) {
+        if (isImeVisible) {
+            val lastIndex = listState.layoutInfo.totalItemsCount - 1
+            if (lastIndex >= 0) {
+                listState.animateScrollToItem(lastIndex)
+            }
+        }
+    }
 
-        if (!granted) {
-            Toast.makeText(
-                context,
-                "Galeri erişimi için izin gerekli",
-                Toast.LENGTH_SHORT
-            ).show()
+    LaunchedEffect(isAddPostScreenRefreshByGlobal.value) {
+        if (isAddPostScreenRefreshByGlobal.value) {
+            viewModel.onIntent(AddPostIntent.Refresh)
+            globalUiViewModel.setProfileLoading(false)
+        }
+    }
+
+    val mediaPickerLauncher = rememberLauncherForActivityResult(
+        contract = object : ActivityResultContracts.GetMultipleContents() {
+            override fun createIntent(context: Context, input: String): Intent {
+                return super.createIntent(context, input).apply {
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+                }
+            }
+        }
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            val validMediaUris = mutableListOf<Uri>()
+            var hasLongVideo = false
+            var hasLargeVideo = false
+
+            val maxSizeBytes = (6.5 * 1024 * 1024).toLong()
+
+            uris.forEach { uri ->
+                val type = context.contentResolver.getType(uri)
+
+                if (type?.startsWith("video/") == true) {
+                    var fileSize: Long = 0
+                    val cursor = context.contentResolver.query(uri, null, null, null, null)
+                    cursor?.use {
+                        val sizeIndex = it.getColumnIndex(OpenableColumns.SIZE)
+                        if (it.moveToFirst()) {
+                            fileSize = it.getLong(sizeIndex)
+                        }
+                    }
+
+                    if (fileSize > maxSizeBytes) {
+                        hasLargeVideo = true // Dosya çok büyük
+                    } else {
+                        val retriever = MediaMetadataRetriever()
+                        try {
+                            retriever.setDataSource(context, uri)
+                            val time =
+                                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                            val timeInMillis = time?.toLongOrNull() ?: 0L
+
+                            if (timeInMillis > 30000) { // 30 Saniye
+                                hasLongVideo = true
+                            } else {
+                                validMediaUris.add(uri)
+                            }
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        } finally {
+                            retriever.release()
+                        }
+                    }
+                } else {
+                    validMediaUris.add(uri)
+                }
+            }
+
+            if (hasLargeVideo) {
+                Toast.makeText(
+                    context,
+                    "Maksimum 6 MB boyutunda video yükleyebilirsiniz.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+            if (hasLongVideo) {
+                Toast.makeText(context, "30 saniyeden uzun videolar eklenemez.", Toast.LENGTH_LONG)
+                    .show()
+            }
+
+            if (validMediaUris.isNotEmpty()) {
+                onIntent(AddPostIntent.ProcessMedia(context, validMediaUris))
+            }
         }
     }
 
@@ -123,32 +181,25 @@ fun AddPostScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         val granted = permissions.any { it.value }
-
         onIntent(AddPostIntent.SetLocationPermission(granted))
 
-//        if (!granted) {
-//            Toast.makeText(context, "Konum izni verilmedi", Toast.LENGTH_SHORT).show()
-//            return@rememberLauncherForActivityResult
-//        }
-
-        val fusedLocationClient =
-            LocationServices.getFusedLocationProviderClient(context)
-
-        try {
-            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-                location?.let {
-                    onIntent(
-                        AddPostIntent.SetLocation(
-                            it.latitude.toString(),
-                            it.longitude.toString()
+        if (granted) {
+            val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
+            try {
+                fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                    location?.let {
+                        onIntent(
+                            AddPostIntent.SetLocation(
+                                it.latitude.toString(),
+                                it.longitude.toString()
+                            )
                         )
-                    )
+                    }
                 }
+            } catch (e: SecurityException) {
+                Toast.makeText(context, "Konum alınamadı", Toast.LENGTH_SHORT).show()
             }
-        } catch (e: SecurityException) {
-            Toast.makeText(context, "Konum izni gerekli", Toast.LENGTH_SHORT).show()
         }
-
     }
 
     LaunchedEffect(Unit) {
@@ -160,36 +211,33 @@ fun AddPostScreen(
         )
     }
 
-
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.White)
-    ) {
-        AddPostTopBar(
-            navController = navController,
-            canShare = state.selectedMediaUris.isNotEmpty() && state.description.isNotEmpty(),
-            onShare = { onIntent(AddPostIntent.CreatePost) }
-        )
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color.White,
+        contentWindowInsets = WindowInsets.statusBars,
+        topBar = {
+            AddPostTopBar(
+                navController = navController,
+                canShare = state.selectedMediaUris.isNotEmpty() && state.description.isNotEmpty(),
+                onShare = { onIntent(AddPostIntent.CreatePost) }
+            )
+        }
+    ) { paddingValues ->
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .padding(paddingValues)
                 .padding(horizontal = 20.dp),
             contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp)
         ) {
             item {
                 MediaPreviewArea(
                     selectedMediaUris = state.selectedMediaUris,
-                    state = state,
                     onIntent = onIntent,
-                    requestMediaPermission = {
-                        mediaPermissionLauncher.launch(
-                            arrayOf(
-                                android.Manifest.permission.READ_MEDIA_IMAGES,
-                            )
-                        )
+                    onAddClick = {
+                        mediaPickerLauncher.launch("*/*")
                     }
                 )
             }
@@ -227,7 +275,6 @@ fun AddPostScreen(
 
             item { Spacer(Modifier.height(20.dp)) }
 
-            // Açıklama
             item {
                 Text(
                     "Açıklama",
@@ -236,6 +283,10 @@ fun AddPostScreen(
                     color = TextPrimary
                 )
                 DescriptionInput(state.description, onIntent)
+            }
+
+            item {
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }
     }
@@ -279,37 +330,23 @@ fun AddPostTopBar(
                 )
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.White
+        )
     )
 }
 
 @Composable
 fun MediaPreviewArea(
     selectedMediaUris: List<Uri>,
-    state: AddPostDataState,
     onIntent: (AddPostIntent) -> Unit,
-    requestMediaPermission: () -> Unit
+    onAddClick: () -> Unit
 ) {
     val context = LocalContext.current
 
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetMultipleContents()
-    ) { uris ->
-        uris.forEach { uri ->
-            val bytes = context.contentResolver.openInputStream(uri)!!.readBytes()
-            val body = bytes.toRequestBody("image/*".toMediaType())
-            val part = MultipartBody.Part.createFormData(
-                "images",
-                "img_${System.currentTimeMillis()}.jpg",
-                body
-            )
-            onIntent(AddPostIntent.AddMedia(uri, part))
-        }
-    }
-
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            "Medya",
+            "Medya (Resim & Video)",
             style = MaterialTheme.typography.labelLarge,
             color = TextSecondary,
             modifier = Modifier.padding(bottom = 8.dp)
@@ -319,7 +356,6 @@ fun MediaPreviewArea(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.height(110.dp)
         ) {
-            // Ekle Butonu
             item {
                 Box(
                     modifier = Modifier
@@ -328,13 +364,7 @@ fun MediaPreviewArea(
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color.White)
                         .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(12.dp))
-                        .clickable {
-                            if (state.isMediaPermissionGranted) {
-                                launcher.launch("image/*")
-                            } else {
-                                requestMediaPermission()
-                            }
-                        },
+                        .clickable { onAddClick() },
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -354,8 +384,10 @@ fun MediaPreviewArea(
                 }
             }
 
-            // Seçilen Medyalar
             items(selectedMediaUris) { uri ->
+                val type = context.contentResolver.getType(uri)
+                val isVideo = type?.startsWith("video/") == true
+
                 Box(
                     modifier = Modifier
                         .width(110.dp)
@@ -363,12 +395,33 @@ fun MediaPreviewArea(
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color.LightGray)
                 ) {
+                    // 🔥 VIDEO FRAME DECODER İLE THUMBNAIL GÖSTERİMİ 🔥
                     AsyncImage(
-                        model = uri,
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(uri)
+                            .decoderFactory(VideoFrameDecoder.Factory()) // Videodan resim üretir
+                            .crossfade(true)
+                            .build(),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
+
+                    if (isVideo) {
+                        // Video olduğunu belli etmek için ikon (Tıklanabilir değil, sadece gösterge)
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.PlayCircle,
+                                contentDescription = "Video",
+                                tint = Color.White.copy(alpha = 0.8f),
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -392,6 +445,8 @@ fun MediaPreviewArea(
     }
 }
 
+// ... Diğer bileşenler (MultiAnimalSelectionSection, PostTypeSelectionSection vb.) aynı kalıyor ...
+// Kod tekrarı olmaması için buraya eklemiyorum, üstteki kodda değişiklik yok.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MultiAnimalSelectionSection(
@@ -400,6 +455,7 @@ fun MultiAnimalSelectionSection(
     onToggleAnimal: (PetDto) -> Unit
 ) {
     var showDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -413,7 +469,6 @@ fun MultiAnimalSelectionSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Etiketle Butonu
             item {
                 FilterChip(
                     selected = false,
@@ -439,7 +494,6 @@ fun MultiAnimalSelectionSection(
                 )
             }
 
-            // Seçilen Hayvanlar
             items(selectedAnimals) { pet ->
                 FilterChip(
                     selected = true,
@@ -468,38 +522,42 @@ fun MultiAnimalSelectionSection(
     }
 
     if (showDialog) {
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            title = { Text("Dostlarını Seç", fontWeight = FontWeight.Bold) },
-            text = {
-                LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
-                    items(pets) { pet ->
-                        val isSelected = selectedAnimals.any { it.id == pet.id }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onToggleAnimal(pet) }
-                                .padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = isSelected,
-                                onCheckedChange = { onToggleAnimal(pet) },
-                                colors = CheckboxDefaults.colors(checkedColor = PrimaryColor)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(pet.name ?: "", style = MaterialTheme.typography.bodyLarge)
+        if (pets.isNotEmpty()) {
+            AlertDialog(
+                onDismissRequest = { showDialog = false },
+                title = { Text("Dostlarını Seç", fontWeight = FontWeight.Bold) },
+                text = {
+                    LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
+                        items(pets) { pet ->
+                            val isSelected = selectedAnimals.any { it.id == pet.id }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onToggleAnimal(pet) }
+                                    .padding(vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = isSelected,
+                                    onCheckedChange = { onToggleAnimal(pet) },
+                                    colors = CheckboxDefaults.colors(checkedColor = PrimaryColor)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(pet.name ?: "", style = MaterialTheme.typography.bodyLarge)
+                            }
                         }
                     }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showDialog = false }) {
-                    Text("Tamam", color = PrimaryColor, fontWeight = FontWeight.Bold)
-                }
-            },
-            containerColor = Color.White
-        )
+                },
+                confirmButton = {
+                    TextButton(onClick = { showDialog = false }) {
+                        Text("Tamam", color = PrimaryColor, fontWeight = FontWeight.Bold)
+                    }
+                },
+                containerColor = Color.White
+            )
+        } else {
+            Toast.makeText(context, "Hiç dost eklememişsin", Toast.LENGTH_SHORT)
+        }
     }
 }
 
@@ -579,7 +637,6 @@ fun AnimalFormCard(
             .border(1.dp, FormBorderColor, RoundedCornerShape(12.dp))
             .padding(16.dp)
     ) {
-        // Başlık
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Default.Pets,
@@ -608,12 +665,7 @@ fun AnimalFormCard(
 
 @Composable
 fun LostPostForm(animalName: String, state: AddPostDataState, onIntent: (AddPostIntent) -> Unit) {
-    ModernTextField(
-        value = animalName,
-        onValueChange = {},
-        label = "Hayvan Adı",
-        readOnly = true
-    )
+    ModernTextField(value = animalName, onValueChange = {}, label = "Hayvan Adı", readOnly = true)
 }
 
 @Composable
@@ -660,12 +712,7 @@ fun AdoptionPostForm(pet: PetDto) {
 
 @Composable
 fun CaretakerPostForm(animalName: String, onIntent: (AddPostIntent) -> Unit) {
-    ModernTextField(
-        value = animalName,
-        onValueChange = {},
-        label = "Hayvan Adı",
-        readOnly = true
-    )
+    ModernTextField(value = animalName, onValueChange = {}, label = "Hayvan Adı", readOnly = true)
 }
 
 @Composable

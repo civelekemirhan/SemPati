@@ -12,6 +12,7 @@ import com.wexec.sempati.core.common.model.VerifyResetPassRequest
 import com.wexec.sempati.core.common.util.ApiConstants
 import com.wexec.sempati.feature.auth.login.LoginResponse
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Query
@@ -48,4 +49,13 @@ interface AuthApiService {
 
     @POST(ApiConstants.Auth.REFRESH_TOKEN)
     suspend fun refreshTokenSync(@Body request: RefreshTokenRequest): ApiResponse<TokenResponse>
+
+    @PATCH(ApiConstants.Auth.FCM_TOKEN)
+    suspend fun updateFcmToken(
+        @Query("token") token: String
+    ): ApiResponse<String>
+
+    @DELETE(ApiConstants.Auth.FCM_TOKEN)
+    suspend fun deleteFcmToken(): ApiResponse<String>
+
 }
