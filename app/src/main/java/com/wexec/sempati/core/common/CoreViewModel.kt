@@ -51,11 +51,5 @@ abstract class CoreViewModel<STATE, INTENT>(
         }
     }
 
-    fun resetUiDataState(initialState: STATE) {
-        viewModelScope.launch {
-            _uiDataState.value = initialState
-        }
-    }
-
     protected abstract suspend fun handleIntent(intent: INTENT)
 }

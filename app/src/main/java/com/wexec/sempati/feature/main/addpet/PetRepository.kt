@@ -20,4 +20,18 @@ interface PetRepository {
 
     suspend fun getPetPosts(petId: Int): BaseResponse<PostPayload>
 
+    suspend fun deletePet(petId: Int): BaseResponse<String>
+
+    suspend fun updatePet(
+        petId: Int,
+        name: String,
+        genus: String,
+        breed: String,
+        age: Int,
+        image: MultipartBody.Part,
+        isNeutered: Boolean
+    ): BaseResponse<PetDto>
+
+    suspend fun getPetInfoById(petId: Int): BaseResponse<PetDto>
+
 }

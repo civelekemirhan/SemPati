@@ -19,7 +19,6 @@ class TokenAuthenticator @Inject constructor(
 ) : Authenticator {
 
     override fun authenticate(route: Route?, response: Response): Request? {
-        // 1. Güvenlik Kilidi: Eğer 3 kere denediysek ve hala 401 alıyorsak vazgeç.
         if (response.responseCount >= 3) return null
 
         return runBlocking {
@@ -29,8 +28,6 @@ class TokenAuthenticator @Inject constructor(
             }
 
             val refreshToken = dataStoreManager.getRefreshToken.first()
-            Log.d("TOKEN_AUTH", "Refresh Token: ${refreshToken?.take(20)}...") // İlk 20 karakter
-
             if (refreshToken.isNullOrEmpty()) {
                 return@runBlocking null
             }

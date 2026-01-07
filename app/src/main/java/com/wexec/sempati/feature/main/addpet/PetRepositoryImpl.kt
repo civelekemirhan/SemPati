@@ -45,4 +45,40 @@ class PetRepositoryImpl @Inject constructor(
             petService.getPetPosts(petId, 0, 100)
         }
     }
+
+    override suspend fun deletePet(petId: Int): BaseResponse<String> {
+        return safeApiCall {
+            petService.deletePet(petId)
+        }
+    }
+
+    override suspend fun updatePet(
+        petId: Int,
+        name: String,
+        genus: String,
+        breed: String,
+        age: Int,
+        image: MultipartBody.Part,
+        isNeutered: Boolean
+    ): BaseResponse<PetDto> {
+        return safeApiCall {
+            petService.updatePet(
+                petId = petId,
+                name.toRequestBody(),
+                genus.toRequestBody(),
+                breed.toRequestBody(),
+                age.toString().toRequestBody(),
+                image,
+                isNeutered.toString().toRequestBody()
+            )
+        }
+    }
+
+    override suspend fun getPetInfoById(petId: Int): BaseResponse<PetDto> {
+        return safeApiCall {
+            petService.getPetInfoById(petId = petId)
+        }
+    }
+
+
 }

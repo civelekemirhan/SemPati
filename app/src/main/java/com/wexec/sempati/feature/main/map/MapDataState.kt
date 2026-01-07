@@ -9,6 +9,7 @@ import com.wexec.sempati.feature.main.addpost.AddPostIntent
 data class MapDataState(
     val selectedTab: Int = 0,
     val selectedVet: PlaceResult? = null,
+    val selectedPost: PostItem? = null,
     val vets: List<PlaceResult> = emptyList(),
     val posts: List<PostItem>? = emptyList()
 )

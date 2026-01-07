@@ -5,4 +5,6 @@ import com.wexec.sempati.core.common.model.PostItem
 
 interface PostDetailRepository {
     suspend fun getPostByPostId(postId: Int): BaseResponse<PostItem>
+
+    suspend fun deletePost(postId: Int): BaseResponse<String>
 }

@@ -12,4 +12,10 @@ class PostDetailRepositoryImpl @Inject constructor(
     override suspend fun getPostByPostId(postId: Int): BaseResponse<PostItem> {
         return safeApiCall { apiService.getPostByPostId(postId) }
     }
+
+    override suspend fun deletePost(postId: Int): BaseResponse<String> {
+        return safeApiCall {
+            apiService.deletePost(postId)
+        }
+    }
 }

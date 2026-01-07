@@ -4,14 +4,16 @@ import androidx.lifecycle.viewModelScope
 import com.wexec.sempati.core.common.CoreViewModel
 import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.data.BaseResponse
+import com.wexec.sempati.core.common.data.DataStoreManager
 import com.wexec.sempati.feature.main.profile.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class ProfileDetailViewModel @Inject constructor(
-    private val repository: ProfileRepository
+    private val repository: ProfileRepository,
 ) : CoreViewModel<ProfileDetailDataState, ProfileDetailIntent>(
     ProfileDetailDataState()
 ) {

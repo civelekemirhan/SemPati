@@ -4,4 +4,5 @@ import com.wexec.sempati.core.common.model.PostItem
 
 data class PostDetailDataState(
     val postItem: PostItem? = null,
+    val currentUserId: Int? = null
 )

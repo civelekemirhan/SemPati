@@ -1,6 +1,7 @@
 package com.wexec.sempati.feature.main.map
 
 import com.wexec.sempati.core.common.model.PlaceResult
+import com.wexec.sempati.core.common.model.PostItem
 import com.wexec.sempati.core.common.model.VetUiModel
 
 sealed interface MapIntent {
@@ -21,4 +22,6 @@ sealed interface MapIntent {
 
     data class OnTabSelected(val index: Int) : MapIntent
     data class SelectVet(val vet: PlaceResult?) : MapIntent
+
+    data class SelectPost(val post: PostItem?) : MapIntent
 }

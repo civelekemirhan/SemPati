@@ -1,14 +1,15 @@
 package com.wexec.sempati.feature.main.profile
 
-import androidx.datastore.preferences.protobuf.LazyStringArrayList.emptyList
 import androidx.lifecycle.viewModelScope
 import com.wexec.sempati.core.common.CoreViewModel
 import com.wexec.sempati.core.common.UiState
+import com.wexec.sempati.core.common.UiState.*
 import com.wexec.sempati.core.common.data.BaseResponse
 import com.wexec.sempati.core.common.data.DataStoreManager
+import com.wexec.sempati.core.common.model.PatchUserPassword
 import com.wexec.sempati.core.common.model.PatchUserRequest
+import com.wexec.sempati.feature.auth.repository.AuthRepository
 import com.wexec.sempati.feature.main.addpet.PetRepository
-import com.wexec.sempati.feature.splash.SplashDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -17,7 +18,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
-    private val petRepository: PetRepository,
+    private val authRepository: AuthRepository,
     private val dataStoreManager: DataStoreManager
 ) : CoreViewModel<ProfileDataState, ProfileIntent>(ProfileDataState()) {
 
@@ -35,11 +36,6 @@ class ProfileViewModel @Inject constructor(
                     )
                 }
             }
-
-            is ProfileIntent.SetSelectedPet -> {
-
-            }
-            is ProfileIntent.SetSelectedPost -> TODO()
             is ProfileIntent.SetUserAvatar -> {
                 updateState {
                     copy(
@@ -64,19 +60,78 @@ class ProfileViewModel @Inject constructor(
                 }
             }
             ProfileIntent.LogOut -> {
-                dataStoreManager.clearAll()
+                viewModelScope.launch {
+                    updateUiState(UiState.Loading)
+                    val response = authRepository.deleteFcmToken()
+                    when (response) {
+                        is BaseResponse.Error -> {
+                            errorHandling(response.error)
+                        }
+
+                        is BaseResponse.Success -> {
+                            updateUiState(Success(response.data, "BACK"))
+                            dataStoreManager.clearAll()
+                        }
+                    }
+                }
             }
 
             is ProfileIntent.PatchUser -> {
                 patchUser(intent.patchUserRequest)
             }
+
+            ProfileIntent.DeleteUser -> {
+                deleteUser()
+            }
+
+            is ProfileIntent.SetPassword -> {
+                changePassword(
+                    PatchUserPassword(
+                        intent.currentPassword,
+                        intent.newPassword
+                    )
+                )
+            }
         }
 
     }
 
+    private fun changePassword(patchUserPassword: PatchUserPassword) {
+        viewModelScope.launch {
+            updateUiState(Loading)
+            val response = profileRepository.updateUserPassword(patchUserPassword)
+            when (response) {
+                is BaseResponse.Error -> {
+                    errorHandling(response.error)
+                }
+
+                is BaseResponse.Success -> {
+                    updateUiState(Success(response.data, "İşlem Başarılı"))
+                }
+            }
+        }
+    }
+
+    private fun deleteUser() {
+        viewModelScope.launch {
+            updateUiState(Loading)
+            val response = profileRepository.deleteAccount()
+            when (response) {
+                is BaseResponse.Error -> {
+                    errorHandling(response.error)
+                }
+
+                is BaseResponse.Success -> {
+                    updateUiState(Success(response.data, "BACK"))
+                    dataStoreManager.clearAll()
+                }
+            }
+        }
+    }
+
     private fun patchUser(patchUserRequest: PatchUserRequest) {
         viewModelScope.launch {
-            updateUiState(UiState.Loading)
+            updateUiState(Loading)
             val response = profileRepository.patchMe(patchUserRequest)
             when (response) {
                 is BaseResponse.Error -> {
@@ -84,7 +139,7 @@ class ProfileViewModel @Inject constructor(
                 }
 
                 is BaseResponse.Success -> {
-                    updateUiState(UiState.Success(response.data, "Başarılı"))
+                    updateUiState(Success(response.data, "İşlem Başarılı"))
                     delay(1000)
                     updateState {
                         copy(
@@ -119,7 +174,7 @@ class ProfileViewModel @Inject constructor(
                             selectedPost = response.data.posts?.firstOrNull()
                         )
                     }
-                    updateUiState(UiState.Success(response.data, "Başarılı"))
+                    updateUiState(UiState.Success(response.data, ""))
                 }
             }
         }

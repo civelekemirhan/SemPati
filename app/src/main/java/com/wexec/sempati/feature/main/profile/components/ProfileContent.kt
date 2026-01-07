@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,12 +17,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext // <-- EKSİK OLAN BUYDU
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.decode.VideoFrameDecoder
+import coil.request.ImageRequest
+import coil.request.videoFrameMillis // <-- Coil Video uzantısı için gerekli import
 import com.wexec.sempati.R
 import com.wexec.sempati.core.common.model.PetDto
 import com.wexec.sempati.core.common.model.PostItem
@@ -82,23 +88,52 @@ fun PetsLazyRow(pets: List<PetDto>, onPetClick: (String) -> Unit) {
     }
 }
 
+
 @Composable
-fun PostGridItem(post: PostItem, onPostClick: (Long?) -> Unit) {
+fun PostGridItem(
+    post: PostItem,
+    onPostClick: (Long?) -> Unit
+) {
+    // İlk medyayı al
+    val mediaUrl = post.mediaUrls?.firstOrNull() ?: ""
+
+    // Video mu kontrolü
+    val isVideo = mediaUrl.lowercase().let {
+        it.endsWith(".mp4") || it.contains("video") || it.endsWith(".m3u8")
+    }
+
     Box(
         modifier = Modifier
+            .fillMaxSize()
             .aspectRatio(1f)
-            .background(Color(0xFFF0F0F0))
-            .clickable {
-                onPostClick(post.id)
-            }
+            .background(Color.LightGray)
+            .clickable { onPostClick(post.id) }
     ) {
-        val imageUrl = post.mediaUrls?.firstOrNull() ?: ""
         AsyncImage(
-            model = imageUrl,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(mediaUrl)
+                .decoderFactory(VideoFrameDecoder.Factory())
+                .crossfade(true)
+                .build(),
+            contentDescription = "Post Image",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
         )
+
+        if (isVideo) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayCircle,
+                    contentDescription = "Video",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
     }
 }
 
