@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.wexec.sempati.core.common.LocalGlobalUiViewModel
 import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
 
@@ -27,11 +28,18 @@ fun AddPetScreen(
     val state = viewModel.uiDataState.collectAsState().value
     val uiState = viewModel.uiState.collectAsState()
     val onIntent: (AddPetIntent) -> Unit = remember { viewModel::onIntent }
+    val globalUiViewModel = LocalGlobalUiViewModel.current
 
     UiStateHandler(
         viewModel = viewModel,
         uiState = uiState.value,
-        onSuccess = { },
+        onSuccess = { success ->
+            success as UiState.Success<*>
+            Toast.makeText(context, success.message, Toast.LENGTH_SHORT).show()
+            globalUiViewModel.setAddPostLoading(true)
+            globalUiViewModel.setProfileLoading(true)
+            onBackClick()
+        },
         onError = { error ->
             val errorState = error as UiState.Error<*>
             errorState.message?.let {
@@ -60,8 +68,6 @@ fun AddPetScreen(
                 )
                 Spacer(modifier = Modifier.height(24.dp))
             }
-
-
 
             item {
                 PetFormFields(state, onIntent)
