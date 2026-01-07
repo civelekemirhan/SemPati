@@ -56,7 +56,6 @@ fun GenericReelLayout(
     }
 }
 
-// 🔥 ARKA PLAN VE MEDYA OYNATICI
 @Composable
 fun ReelBackground(
     mediaUrls: List<String>,

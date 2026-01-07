@@ -49,9 +49,7 @@ fun NavGraphBuilder.authNavigation(
     composable<RegisterRoute> {
         RegisterScreen(
             onBack = {
-                navController.navigate(LoginRoute) {
-                    popUpTo(LoginRoute) { inclusive = true }
-                }
+                navController.popBackStack()
             },
             onRegister = { email, username, password, confirmPassword, gender ->
                 navController.navigate(
