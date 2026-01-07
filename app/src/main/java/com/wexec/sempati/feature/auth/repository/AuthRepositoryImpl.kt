@@ -84,5 +84,17 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun updateFcmToken(token: String): BaseResponse<String> {
+        return safeApiCall {
+            authApiService.updateFcmToken(token)
+        }
+    }
+
+    override suspend fun deleteFcmToken(): BaseResponse<String> {
+        return safeApiCall {
+            authApiService.deleteFcmToken()
+        }
+    }
+
 
 }

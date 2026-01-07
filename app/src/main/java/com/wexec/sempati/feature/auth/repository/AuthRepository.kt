@@ -31,4 +31,10 @@ interface AuthRepository {
     suspend fun verifyResetCode(
         verifyResetCodeRequest: VerifiyResetCodeRequest,
     ): BaseResponse<VerifyResetCodeResponse>
+
+    suspend fun updateFcmToken(
+        token: String
+    ): BaseResponse<String>
+
+    suspend fun deleteFcmToken(): BaseResponse<String>
 }

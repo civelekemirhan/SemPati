@@ -74,3 +74,16 @@ data class ProfileDetailRoute(
 data class PetStoryRoute(
     val petId: Int
 ) : AppRoute
+
+@Serializable
+data class ChatDetailRoute(
+    val recipientId: Int,
+    val recipientName: String,
+    val recipientIcon: String
+) : AppRoute
+
+@Serializable
+data object ChatRecentRoute : AppRoute
+
+@Serializable
+data object ReelsScreenRoute : AppRoute
