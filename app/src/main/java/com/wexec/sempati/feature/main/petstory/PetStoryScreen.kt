@@ -386,7 +386,7 @@ fun PetInfoCardPage(
                                 .weight(1f)
                                 .height(48.dp),
                             shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF7675))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF964880))
                         ) {
                             Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))

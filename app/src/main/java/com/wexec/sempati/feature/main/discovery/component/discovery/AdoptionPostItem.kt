@@ -38,7 +38,7 @@ fun AdoptionPostItem(
     onLikeClick: () -> Unit = {},
     onCommentClick: () -> Unit = {}
 ) {
-    val themeColor = Color(0xFF388E3C) // Yeşil (Sahiplendirme)
+    val themeColor = Color(0xFFFF9999) // Yeşil (Sahiplendirme)
 
     Column(
         modifier = Modifier

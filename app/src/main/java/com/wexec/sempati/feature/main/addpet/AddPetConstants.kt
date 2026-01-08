@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 
-val PrimaryColor = Color(0xFF8668D9)
+val PrimaryColor = Color(0xFF964880)
 val SurfaceColor = Color(0xFFFAFAFA)
 val InputBackgroundColor = Color(0xFFF3F4F6)
 val TextPrimary = Color(0xFF111827)
