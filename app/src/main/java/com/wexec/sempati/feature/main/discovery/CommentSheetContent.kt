@@ -118,7 +118,7 @@ fun CommentSheetContent(
                     unfocusedContainerColor = Color(0xFFF5F5F5),
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = Color(0xFF00B894)
+                    cursorColor = Color(0xFF964880)
                 ),
                 maxLines = 4,
                 minLines = 1,
@@ -138,7 +138,7 @@ fun CommentSheetContent(
                 modifier = Modifier
                     .padding(bottom = 4.dp)
                     .background(
-                        if (isEnabled) Color(0xFF00B894) else Color.LightGray.copy(alpha = 0.3f),
+                        if (isEnabled) Color(0xFF964880) else Color.LightGray.copy(alpha = 0.3f),
                         CircleShape
                     )
                     .size(40.dp)

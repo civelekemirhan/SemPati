@@ -38,7 +38,7 @@ fun CaretakerRequestPostItem(
     onLikeClick: () -> Unit = {},
     onCommentClick: () -> Unit = {}
 ) {
-    val themeColor = Color(0xFFF57C00) // Turuncu
+    val themeColor = Color(0xFF488D96) // Turuncu
 
     Column(
         modifier = Modifier

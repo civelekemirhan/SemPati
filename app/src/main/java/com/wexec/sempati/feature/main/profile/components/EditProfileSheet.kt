@@ -86,11 +86,11 @@ fun EditProfileBottomSheet(
             TabRow(
                 selectedTabIndex = selectedTabIndex,
                 containerColor = Color.White,
-                contentColor = Color(0xFFFFA726),
+                contentColor = Color(0xFF964880),
                 indicator = { tabPositions ->
                     TabRowDefaults.SecondaryIndicator(
                         Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                        color = Color(0xFFFFA726)
+                        color = Color(0xFF964880)
                     )
                 }
             ) {
@@ -102,7 +102,7 @@ fun EditProfileBottomSheet(
                             Text(
                                 title,
                                 fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selectedTabIndex == index) Color(0xFFFFA726) else Color.Gray
+                                color = if (selectedTabIndex == index) Color(0xFF964880) else Color.Gray
                             )
                         }
                     )
@@ -147,7 +147,7 @@ fun EditProfileBottomSheet(
                                         .clip(CircleShape)
                                         .border(
                                             width = if (isSelected) 3.dp else 1.dp,
-                                            color = if (isSelected) Color(0xFFFFA726) else Color.LightGray,
+                                            color = if (isSelected) Color(0xFF964880) else Color.LightGray,
                                             shape = CircleShape
                                         )
                                         .clickable { selectedIconName = icon.displayName }
@@ -221,7 +221,7 @@ fun EditProfileBottomSheet(
                                 .fillMaxWidth()
                                 .height(50.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFA726))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF964880))
                         ) {
                             Text(
                                 "Değişiklikleri Kaydet",
@@ -305,7 +305,7 @@ fun EditProfileBottomSheet(
                                 .fillMaxWidth()
                                 .height(50.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00B894)) // Farklı renk (Yeşil)
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF964880)) // Farklı renk (Yeşil)
                         ) {
                             Text(
                                 "Şifreyi Güncelle",

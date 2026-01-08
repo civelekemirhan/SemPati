@@ -42,7 +42,7 @@ fun ProfileHeaderExpanded(
             modifier = Modifier
                 .size(110.dp)
                 .clip(CircleShape)
-                .border(3.dp, Color(0xFF8668D9), CircleShape)
+                .border(3.dp, Color(0xFF964880), CircleShape)
                 .padding(3.dp)
                 .clip(CircleShape),
             contentScale = ContentScale.Crop

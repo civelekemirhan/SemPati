@@ -1,6 +1,7 @@
 package com.wexec.sempati.feature.main.discovery
 
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import com.wexec.sempati.R
+
+
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -36,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -154,10 +159,9 @@ fun DiscoveryScreen(
             }
 
             IconButton(onClick = onReelsClick) {
-                Icon(
-                    imageVector = Icons.Default.PlayCircle,
+                Image(
+                    painter = painterResource(id = R.drawable.reelslogo),
                     contentDescription = "Reels Modu",
-                    tint = Color.Black,
                     modifier = Modifier.size(32.dp)
                 )
             }
