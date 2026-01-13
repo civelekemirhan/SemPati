@@ -275,7 +275,6 @@ fun OtpTextField(
         decorationBox = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                // Boşluğu biraz azalttık ki küçük ekranlarda kutular çok küçülmesin
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

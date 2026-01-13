@@ -3,6 +3,8 @@ package com.wexec.sempati.core.common
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wexec.sempati.feature.main.chat.ChatRepository
+import com.wexec.sempati.navigation.util.ChatDetailRoute
+import com.wexec.sempati.navigation.util.ProfileDetailRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,6 +18,27 @@ class GlobalUiViewModel @Inject constructor(
     networkConnectivityObserver: NetworkConnectivityObserver
 ) : ViewModel() {
 
+    private val _pendingChatDeepLink = MutableStateFlow<ChatDetailRoute?>(null)
+    val pendingChatDeepLink = _pendingChatDeepLink.asStateFlow()
+
+    fun setPendingDeepLink(route: ChatDetailRoute) {
+        _pendingChatDeepLink.value = route
+    }
+
+    fun clearPendingDeepLink() {
+        _pendingChatDeepLink.value = null
+    }
+
+    private val _pendingProfileDeepLink = MutableStateFlow<ProfileDetailRoute?>(null)
+    val pendingProfileDeepLink = _pendingProfileDeepLink.asStateFlow()
+
+    fun setPendingProfileDeepLink(route: ProfileDetailRoute) {
+        _pendingProfileDeepLink.value = route
+    }
+
+    fun clearPendingProfileDeepLink() {
+        _pendingProfileDeepLink.value = null
+    }
     private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
     private val _isAddPetLoading = MutableStateFlow(false)
@@ -80,14 +103,12 @@ class GlobalUiViewModel @Inject constructor(
         chatRepository.connect()
     }
 
-    // Çıkış yaparken (Logout) çağırırsın
     fun disconnectSocket() {
         chatRepository.disconnect()
     }
 
     override fun onCleared() {
         super.onCleared()
-        // 3. Uygulama tamamen kapandığında (MainActivity öldüğünde) bağlantıyı kes
         disconnectSocket()
     }
 }

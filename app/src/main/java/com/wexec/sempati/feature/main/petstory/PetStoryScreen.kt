@@ -65,7 +65,6 @@ fun PetStoryScreen(
     onCloseClick: () -> Unit,
     viewModel: PetStoryViewModel = hiltViewModel()
 ) {
-    // ... (Bu kısımlar aynı kalıyor)
     val state by viewModel.uiDataState.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -159,7 +158,6 @@ fun StoryContent(
             modifier = Modifier.fillMaxSize()
         ) { page ->
             if (page == 0) {
-                // Info Card
                 PetInfoCardPage(
                     state = state,
                     isOwner = state.isOwner,
@@ -167,11 +165,8 @@ fun StoryContent(
                     onUpdateClick = onUpdateClick
                 )
             } else {
-                // Story Item (Resim veya Video)
                 val mediaUrl = state.imageUrls.getOrNull(page - 1) ?: ""
 
-                // --- VİDEO KONTROLÜ ---
-                // Sadece o anki sayfa ise oynat (shouldPlay = true)
                 val isCurrentPage = pagerState.currentPage == page
 
                 StoryMediaItem(
@@ -181,7 +176,6 @@ fun StoryContent(
             }
         }
 
-        // --- Progress & Top Bar ---
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -231,8 +225,6 @@ fun StoryContent(
         }
     }
 }
-
-// --- YENİ STORY MEDIA ITEM (RESİM + VİDEO DESTEKLİ) ---
 @Composable
 fun StoryMediaItem(
     mediaUrl: String,
@@ -243,18 +235,18 @@ fun StoryMediaItem(
             mediaUrl.lowercase().contains("video")
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        // Loading her zaman altta dursun
+
         CircularProgressIndicator(color = Color.White.copy(alpha = 0.5f))
 
         if (isVideo) {
-            // Video Player
+
             VideoPlayer(
                 uri = Uri.parse(mediaUrl),
-                shouldPlay = shouldPlay, // Sadece ekrandaysa oynat
+                shouldPlay = shouldPlay,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            // Resim
+
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(mediaUrl)
@@ -262,13 +254,13 @@ fun StoryMediaItem(
                     .build(),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit // Story'de Fit daha mantıklı, kesilmesin
+                contentScale = ContentScale.Fit
             )
         }
     }
 }
 
-// ... (PetInfoCardPage ve InfoBadge aynı kalıyor) ...
+
 @Composable
 fun PetInfoCardPage(
     state: PetStoryDataState,
@@ -276,7 +268,7 @@ fun PetInfoCardPage(
     onDeleteClick: () -> Unit,
     onUpdateClick: () -> Unit
 ) {
-    // ... (Eski kodun aynısı - Değişiklik yok)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -433,7 +425,6 @@ fun InfoBadge(icon: ImageVector, label: String) {
     }
 }
 
-// ... (EditPetContent aynı kalıyor) ...
 @Composable
 fun EditPetContent(
     currentName: String,
@@ -450,7 +441,6 @@ fun EditPetContent(
     var selectedGenus by remember { mutableStateOf(currentGenus) }
     var isNeutered by remember { mutableStateOf(currentIsNeutered) }
 
-    // Resim Seçimi
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var multipartImage by remember { mutableStateOf<MultipartBody.Part?>(null) }
     val context = LocalContext.current
@@ -459,9 +449,8 @@ fun EditPetContent(
             if (uri != null) {
                 selectedImageUri = uri
                 val file =
-                    createMultipartFromUri(context, uri) // Güncellenmiş fonksiyonu kullanacak
+                    createMultipartFromUri(context, uri)
                 if (file != null) {
-                    // Burada mimeType tespiti önemli (GÜNCELLENDİ)
                     val type = context.contentResolver.getType(uri) ?: "image/jpeg"
                     val requestFile = file.asRequestBody(type.toMediaTypeOrNull())
                     multipartImage =
@@ -492,7 +481,6 @@ fun EditPetContent(
                 .clip(CircleShape)
                 .background(Color(0xFFDFE6E9))
                 .clickable {
-                    // Hem resim hem video seçebilsin mi? Profil fotoğrafı genelde resimdir.
                     pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
             contentAlignment = Alignment.Center
@@ -631,13 +619,11 @@ fun StoryProgressIndicator(totalCount: Int, currentIndex: Int) {
     }
 }
 
-// --- DOSYA OLUŞTURMA (Video Destekli & Düzeltilmiş) ---
 fun createMultipartFromUri(context: Context, uri: Uri): File? {
     return try {
         val contentResolver = context.contentResolver
         val inputStream = contentResolver.openInputStream(uri) ?: return null
 
-        // MimeType ve Uzantı tespiti
         val type = contentResolver.getType(uri) ?: "application/octet-stream"
         val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "jpg"
 

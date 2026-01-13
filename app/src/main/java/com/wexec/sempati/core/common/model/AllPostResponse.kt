@@ -64,8 +64,9 @@ data class PostItem(
     @SerialName("taggedPetIds")
     val taggedPetIds: List<Long>?,
 
-    val isLiked: Boolean = false
+    val isLiked: Boolean = false,
 
+    val taggedPets: List<PetDto>? = null
     )
 
 @Serializable

@@ -24,8 +24,6 @@ fun NoInternetOverlay(isVisible: Boolean) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Buraya bir ikon ekleyebilirsiniz
-                // Icon(painter = painterResource(id = R.drawable.ic_no_wifi), contentDescription = null)
 
                 Spacer(modifier = Modifier.height(16.dp))
 

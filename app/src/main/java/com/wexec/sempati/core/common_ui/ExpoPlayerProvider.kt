@@ -37,11 +37,8 @@ object ExoPlayerProvider {
         return exoPlayer!!
     }
 
-    // Yeni bir video oynatılacağı zaman bu çağrılır
     fun play(context: Context, url: String) {
         val player = get(context)
-
-        // Eğer zaten aynı video oynuyorsa işlem yapma (Titreşimi önler)
         if (player.currentMediaItem?.localConfiguration?.uri.toString() == url) {
             if (!player.isPlaying) player.play()
             return
@@ -57,12 +54,10 @@ object ExoPlayerProvider {
         }
     }
 
-    // Video duraklatılacağı zaman
     fun pause() {
         exoPlayer?.pause()
     }
 
-    // Ekran tamamen kapanırsa belleği temizle
     fun release() {
         exoPlayer?.release()
         exoPlayer = null

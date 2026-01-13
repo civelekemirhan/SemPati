@@ -53,7 +53,6 @@ class VerificationViewModel @Inject constructor(
     private suspend fun verifyCode(email: String?, isPasswordReset: Boolean) {
         updateUiState(Loading)
         if (!isPasswordReset) {
-            // Kayıt Doğrulama (Register Verify)
             val response = authRepository.verify(
                 email ?: "",
                 uiDataState.value.verificationCode
@@ -67,7 +66,6 @@ class VerificationViewModel @Inject constructor(
                     )
                     dataStoreManager.saveRememberMe(false)
 
-                    // --- FCM TOKEN GÜNCELLEME (GÜÇLENDİRİLMİŞ) ---
                     updateFcmToken()
 
                     fetchUserAndFinish(response.data)
@@ -78,7 +76,6 @@ class VerificationViewModel @Inject constructor(
                 is BaseResponse.Error -> errorHandling(response.error)
             }
         } else {
-            // Şifre Sıfırlama Doğrulama
             val response = authRepository.verifyResetCode(
                 VerifiyResetCodeRequest(
                     email ?: "",
@@ -100,21 +97,16 @@ class VerificationViewModel @Inject constructor(
             }
         }
     }
-
-    // 🔥 GÜNCELLENMİŞ VE SAĞLAMLAŞTIRILMIŞ TOKEN GÜNCELLEME
     private fun updateFcmToken() {
         viewModelScope.launch {
             try {
-                // 1. Önce DataStore'a bak
                 var fcmToken = dataStoreManager.getFcmToken.firstOrNull()
 
-                // 2. Eğer DataStore boşsa Firebase'den ZORLA iste
                 if (fcmToken.isNullOrEmpty()) {
                     Log.d("VERIFY_FCM", "DataStore boş, Firebase'den token isteniyor...")
                     try {
                         fcmToken = FirebaseMessaging.getInstance().token.await()
 
-                        // Bulunan token'ı hemen DataStore'a kaydet
                         if (!fcmToken.isNullOrEmpty()) {
                             dataStoreManager.saveFcmToken(fcmToken)
                             Log.d("VERIFY_FCM", "Token Firebase'den alındı ve kaydedildi.")
@@ -124,13 +116,12 @@ class VerificationViewModel @Inject constructor(
                     }
                 }
 
-                // 3. Token varsa (Eskiden veya şimdi alındıysa) Backend'e gönder
                 if (!fcmToken.isNullOrEmpty()) {
                     Log.d("VERIFY_FCM", "Backend senkronizasyonu başlatılıyor...")
                     authRepository.updateFcmToken(fcmToken)
-                    Log.d("VERIFY_FCM", "✅ Token başarıyla Backend'e iletildi.")
+                    Log.d("VERIFY_FCM", "Token başarıyla Backend'e iletildi.")
                 } else {
-                    Log.e("VERIFY_FCM", "❌ Token bulunamadı, Backend'e gönderilemedi.")
+                    Log.e("VERIFY_FCM", "Token bulunamadı, Backend'e gönderilemedi.")
                 }
 
             } catch (e: Exception) {

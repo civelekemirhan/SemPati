@@ -5,6 +5,7 @@ import com.wexec.sempati.core.common.model.PostItem
 
 
 data class ProfileDataState(
+    val userId: Int = 0,
     val userName: String = "",
     val userGender: String = "",
     val userMail: String = "",

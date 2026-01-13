@@ -24,4 +24,7 @@ sealed interface MapIntent {
     data class SelectVet(val vet: PlaceResult?) : MapIntent
 
     data class SelectPost(val post: PostItem?) : MapIntent
+
+    data class SearchLocation(val query: String) : MapIntent
+    object ClearSearch : MapIntent
 }

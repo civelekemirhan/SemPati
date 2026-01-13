@@ -35,7 +35,6 @@ class LoginViewModel @Inject constructor(
                 viewModelScope.launch {
                     updateUiState(Loading)
 
-                    // 1. ADIM: Login İsteği
                     val response = loginRepository.login(
                         username = uiDataState.value.userMail,
                         password = uiDataState.value.password
@@ -43,17 +42,14 @@ class LoginViewModel @Inject constructor(
 
                     when (response) {
                         is BaseResponse.Success -> {
-                            // 2. ADIM: Tokenları Kaydet
                             dataStoreManager.saveTokens(
                                 response.data.accessToken,
                                 response.data.refreshToken
                             )
                             dataStoreManager.saveRememberMe(uiDataState.value.rememberMe)
 
-                            // 3. ADIM: FCM Token Güncelleme (Gelişmiş Versiyon)
                             updateFcmToken()
 
-                            // 4. ADIM: Kullanıcı Bilgilerini Çek ve Bitir
                             fetchUserAndFinish(response.data)
                         }
 
@@ -66,20 +62,16 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    // 🔥 GÜNCELLENMİŞ FONKSİYON
     private fun updateFcmToken() {
         viewModelScope.launch {
             try {
-                // 1. Önce DataStore'a bak
                 var fcmToken = dataStoreManager.getFcmToken.firstOrNull()
 
-                // 2. Eğer DataStore boşsa Firebase'den ZORLA iste
                 if (fcmToken.isNullOrEmpty()) {
                     Log.d("LOGIN_FCM", "DataStore boş, Firebase'den token isteniyor...")
                     try {
                         fcmToken = FirebaseMessaging.getInstance().token.await()
 
-                        // Bulunan token'ı hemen DataStore'a kaydet (Bir sonraki açılış için)
                         if (!fcmToken.isNullOrEmpty()) {
                             dataStoreManager.saveFcmToken(fcmToken)
                             Log.d("LOGIN_FCM", "Token Firebase'den alındı ve kaydedildi.")
@@ -89,17 +81,15 @@ class LoginViewModel @Inject constructor(
                     }
                 }
 
-                // 3. Token varsa (Eskiden veya şimdi alındıysa) Backend'e gönder
                 if (!fcmToken.isNullOrEmpty()) {
                     Log.d("LOGIN_FCM", "Backend senkronizasyonu başlatılıyor...")
                     loginRepository.updateFcmToken(fcmToken)
-                    Log.d("LOGIN_FCM", "✅ Token başarıyla Backend'e iletildi.")
+                    Log.d("LOGIN_FCM", "Token başarıyla Backend'e iletildi.")
                 } else {
-                    Log.e("LOGIN_FCM", "❌ Token bulunamadı, Backend'e gönderilemedi.")
+                    Log.e("LOGIN_FCM", "Token bulunamadı, Backend'e gönderilemedi.")
                 }
 
             } catch (e: Exception) {
-                // Login akışını bozmamak için hatayı yutuyoruz ama logluyoruz
                 Log.e("LOGIN_FCM", "Genel Hata: ${e.message}")
                 e.printStackTrace()
             }

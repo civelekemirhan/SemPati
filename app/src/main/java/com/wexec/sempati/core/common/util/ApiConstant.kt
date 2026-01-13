@@ -4,9 +4,6 @@ import com.wexec.sempati.BuildConfig
 
 object ApiConstants {
 
-    private const val IS_LOCAL = false
-
-    // Retrofit için seçilen ana URL
     val BASE_URL = BuildConfig.BASE_URL
 
     val SOCKET_URL = "wss://sempati-backend.azurewebsites.net/ws"

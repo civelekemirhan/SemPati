@@ -94,7 +94,16 @@ fun SetupNavGraph(
                         )
                     )
                 },
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                onNavigateToChat = { recipientName, recipientIcon ->
+                    navController.navigate(
+                        ChatDetailRoute(
+                            recipientId = userId,
+                            recipientName = recipientName,
+                            recipientIcon = recipientIcon
+                        )
+                    )
+                }
             )
         }
 
@@ -104,6 +113,9 @@ fun SetupNavGraph(
                 postId = postId,
                 onBackClick = {
                     navController.popBackStack()
+                },
+                onCommentProfileClick = {
+                    navController.navigate(ProfileDetailRoute(it))
                 }
             )
         }
@@ -126,6 +138,9 @@ fun SetupNavGraph(
                 recipientAvatar = recipientAvatar,
                 onBackClick = {
                     navController.popBackStack()
+                },
+                onNavigateToProfile = {
+                    navController.navigate(ProfileDetailRoute(recipientId))
                 }
             )
         }
@@ -146,6 +161,12 @@ fun SetupNavGraph(
                             recipientIcon = userAvatar ?: ""
                         )
                     )
+                },
+                onPetClick = {
+                    navController.navigate(PetStoryRoute(it.toInt()))
+                },
+                onCommentProfileClick = {
+                    navController.navigate(ProfileDetailRoute(it))
                 }
             )
         }

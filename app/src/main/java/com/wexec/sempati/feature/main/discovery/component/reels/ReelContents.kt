@@ -17,7 +17,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wexec.sempati.feature.main.discovery.component.FeatureItem // Ortak bileşenden import
 
-// Standart Post Alt Bilgi İçeriği
 @Composable
 fun StandartReelContent(
     profileImage: Int,
@@ -62,14 +61,13 @@ fun StandartReelContent(
     }
 }
 
-// Hayvan Postları (Kayıp, Sahiplenme, Bakıcı) Ortak Alt Bilgi İçeriği
 @Composable
 fun AnimalReelContent(
     profileImage: Int,
     userName: String,
     description: String,
     animalName: String,
-    features: List<Pair<Int, String>> // Ikon ID'si ve metin
+    features: List<Pair<Int, String>>
 ) {
     Column(
         modifier = Modifier
@@ -77,7 +75,6 @@ fun AnimalReelContent(
             .padding(horizontal = 16.dp)
 
     ) {
-        // Profil ve İsim
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
                 painter = painterResource(id = profileImage),
@@ -98,13 +95,12 @@ fun AnimalReelContent(
                 text = "• @$animalName",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFFFFA726) // Turuncu Vurgu
+                color = Color(0xFFFFA726)
             )
         }
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // Açıklama
         Text(
             text = description,
             color = Color.White,
@@ -118,7 +114,6 @@ fun AnimalReelContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             features.forEach { (iconId, text) ->
-                // FeatureItem'ı beyaz renklerle çağırıyoruz.
                 FeatureItem(
                     iconId = iconId,
                     text = text,

@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -25,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,6 +71,9 @@ fun MapScreen(
     val permissionState = rememberPermissionState(android.Manifest.permission.ACCESS_FINE_LOCATION)
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
 
+    var showSearchDialog by remember { mutableStateOf(false) }
+    var searchText by remember { mutableStateOf("") }
+
     val normalMarkerBitmap = remember {
         ContextCompat.getDrawable(context, R.drawable.marker)!!.toBitmap(80, 80)
     }
@@ -75,69 +81,96 @@ fun MapScreen(
         ContextCompat.getDrawable(context, R.drawable.custom_marker_icon)!!.toBitmap(110, 110)
     }
 
+    val appPrimaryColor = Color(0xFF964880)
+
     UiStateHandler(viewModel = viewModel, uiState = uiState, onSuccess = {}, onError = {})
 
-
     fun centerOnUser() {
-        scope.launch {
-            val hasPermission = ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
+        // Eğer arama aktifse, önce aramayı temizle (Bu LaunchedEffect'i tetikler ve GPS'e gider)
+        if (state.searchedLocation != null) {
+            viewModel.onIntent(MapIntent.ClearSearch)
+        } else {
+            // Arama zaten yoksa manuel olarak GPS'e git
+            scope.launch {
+                val hasPermission = ContextCompat.checkSelfPermission(
+                    context, android.Manifest.permission.ACCESS_FINE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
 
-            if (hasPermission) {
-                val location =
-                    fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-                        .await()
-                location?.let {
-                    cameraPositionState.animate(
-                        CameraUpdateFactory.newLatLngZoom(LatLng(it.latitude, it.longitude), 15f),
-                        1000
-                    )
+                if (hasPermission) {
+                    val location =
+                        fusedLocationClient.getCurrentLocation(
+                            Priority.PRIORITY_HIGH_ACCURACY,
+                            null
+                        )
+                            .await()
+                    location?.let {
+                        cameraPositionState.animate(
+                            CameraUpdateFactory.newLatLngZoom(
+                                LatLng(it.latitude, it.longitude),
+                                15f
+                            ),
+                            1000
+                        )
+                    }
+                } else {
+                    permissionState.launchPermissionRequest()
                 }
-            } else {
-                permissionState.launchPermissionRequest()
             }
         }
     }
 
-    LaunchedEffect(key1 = permissionState.status.isGranted, key2 = state.selectedTab) {
-        val hasPermission = ContextCompat.checkSelfPermission(
-            context, android.Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-
-        if (!hasPermission) {
-            permissionState.launchPermissionRequest()
-            return@LaunchedEffect
+    // 🔥 KAMERA VE DATA YÖNETİMİ
+    LaunchedEffect(
+        key1 = permissionState.status.isGranted,
+        key2 = state.selectedTab,
+        key3 = state.searchedLocation
+    ) {
+        // 1. DURUM: Arama yapıldıysa o konuma git
+        if (state.searchedLocation != null) {
+            cameraPositionState.animate(
+                CameraUpdateFactory.newLatLngZoom(state.searchedLocation, 14f),
+                1000
+            )
         }
+        // 2. DURUM: Arama yoksa GPS konumunu kullan (Normal Mod)
+        else {
+            val hasPermission = ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
 
-        val location = runCatching {
-            fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).await()
-        }.getOrNull()
+            if (!hasPermission) {
+                permissionState.launchPermissionRequest()
+                return@LaunchedEffect
+            }
 
-        location?.let { loc ->
-            if (cameraPositionState.position.target.latitude == 0.0) {
+            val location = runCatching {
+                fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+                    .await()
+            }.getOrNull()
+
+            location?.let { loc ->
                 cameraPositionState.animate(
                     CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), 15f),
                     1000
                 )
-            }
 
-            val currentTab = MapTab.entries[state.selectedTab]
-            if (currentTab.googleType != null) {
-                viewModel.onIntent(
-                    MapIntent.LoadNearbyVets(loc.latitude, loc.longitude, currentTab.googleType)
-                )
-            } else if (currentTab.postType != null) {
-                viewModel.onIntent(
-                    MapIntent.LoadNearbyPetsPost(
-                        latitude = loc.latitude,
-                        longitude = loc.longitude,
-                        distance = 10,
-                        type = currentTab.postType,
-                        page = 0,
-                        size = 20
+                val currentTab = MapTab.entries[state.selectedTab]
+                if (currentTab.googleType != null) {
+                    viewModel.onIntent(
+                        MapIntent.LoadNearbyVets(loc.latitude, loc.longitude, currentTab.googleType)
                     )
-                )
+                } else if (currentTab.postType != null) {
+                    viewModel.onIntent(
+                        MapIntent.LoadNearbyPetsPost(
+                            latitude = loc.latitude,
+                            longitude = loc.longitude,
+                            distance = 10,
+                            type = currentTab.postType,
+                            page = 0,
+                            size = 20
+                        )
+                    )
+                }
             }
         }
     }
@@ -155,7 +188,7 @@ fun MapScreen(
                 viewModel.onIntent(MapIntent.SelectVet(null))
                 viewModel.onIntent(MapIntent.SelectPost(null))
             }) {
-            if (permissionState.status.isGranted) {
+            if (permissionState.status.isGranted || state.searchedLocation != null) {
 
                 state.vets.forEach { vet ->
                     val isSelected =
@@ -209,11 +242,34 @@ fun MapScreen(
             }
         }
 
-        Box(
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(bottom = 40.dp, end = 16.dp)
+                .padding(bottom = 40.dp, end = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val isSearchActive = state.searchedLocation != null
+
+            FloatingActionButton(
+                onClick = {
+                    if (isSearchActive) {
+                        viewModel.onIntent(MapIntent.ClearSearch) // İptal et ve GPS'e dön
+                        searchText = ""
+                    } else {
+                        showSearchDialog = true // Dialog aç
+                    }
+                },
+                containerColor = if (isSearchActive) Color.Red else MaterialTheme.colorScheme.surface,
+                contentColor = if (isSearchActive) Color.White else appPrimaryColor,
+                shape = CircleShape
+            ) {
+                Icon(
+                    imageVector = if (isSearchActive) Icons.Default.Close else Icons.Default.Search,
+                    contentDescription = if (isSearchActive) "Aramayı Temizle" else "Konum Ara"
+                )
+            }
+
             FloatingActionButton(
                 onClick = { centerOnUser() },
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -222,6 +278,68 @@ fun MapScreen(
             ) {
                 Icon(Icons.Default.MyLocation, contentDescription = "Konumuma Git")
             }
+        }
+
+        if (showSearchDialog) {
+            AlertDialog(
+                onDismissRequest = { showSearchDialog = false },
+                title = {
+                    Text(
+                        text = "Konum Ara",
+                        fontWeight = FontWeight.Bold,
+                        color = appPrimaryColor
+                    )
+                },
+                text = {
+                    Column {
+                        Text(
+                            "İlanları veya veterinerleri görmek istediğiniz İl/İlçe bilgisini giriniz.",
+                            fontSize = 14.sp,
+                            color = Color.Gray
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        OutlinedTextField(
+                            value = searchText,
+                            onValueChange = { searchText = it },
+                            placeholder = { Text("Örn: Kadıköy, İstanbul") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = {
+                                if (searchText.isNotBlank()) {
+                                    viewModel.onIntent(MapIntent.SearchLocation(searchText))
+                                    showSearchDialog = false
+                                }
+                            }),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = appPrimaryColor,
+                                cursorColor = appPrimaryColor
+                            )
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            if (searchText.isNotBlank()) {
+                                viewModel.onIntent(MapIntent.SearchLocation(searchText))
+                                showSearchDialog = false
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = appPrimaryColor)
+                    ) {
+                        Text("Ara")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showSearchDialog = false }) {
+                        Text("İptal", color = Color.Gray)
+                    }
+                },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(16.dp)
+            )
         }
 
         state.selectedVet?.let { vet ->
@@ -277,7 +395,6 @@ fun PostDetailBottomSheet(
             .fillMaxWidth()
             .padding(bottom = 24.dp)
     ) {
-        // --- BAŞLIK VE KAPAT BUTONU ---
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -285,8 +402,16 @@ fun PostDetailBottomSheet(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            val postName = when (post.type) {
+                "LOST" -> "KAYIP"
+                "ADOPTION" -> "YUVA"
+                "CARETAKER" -> "BAKICI"
+                else -> {
+                    ""
+                }
+            }
             Text(
-                text = post.type ?: "İlan Detayı",
+                text = postName ?: "İlan Detayı",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -306,11 +431,9 @@ fun PostDetailBottomSheet(
 
         Divider(color = Color.LightGray.copy(0.3f))
 
-        // --- MEDYA ALANI (VİDEO/RESİM) ---
         val mediaUrl = post.mediaUrls?.firstOrNull()
 
         if (mediaUrl != null) {
-            // URL Video mu kontrol et
             val isVideo = mediaUrl.lowercase().endsWith(".mp4") ||
                     mediaUrl.lowercase().endsWith(".mov") ||
                     mediaUrl.lowercase().contains("video")
@@ -318,8 +441,8 @@ fun PostDetailBottomSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(250.dp) // Video için biraz daha yükseklik iyi olur
-                    .background(Color.Black) // Medya için siyah fon
+                    .height(250.dp)
+                    .background(Color.Black)
             ) {
                 if (isVideo) {
                     VideoPlayer(
@@ -328,7 +451,6 @@ fun PostDetailBottomSheet(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    // Resim
                     AsyncImage(
                         model = mediaUrl,
                         contentDescription = "Post Media",
@@ -339,9 +461,7 @@ fun PostDetailBottomSheet(
             }
         }
 
-        // --- İÇERİK BİLGİLERİ ---
         Column(modifier = Modifier.padding(16.dp)) {
-            // Profil ve İsim
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -401,7 +521,6 @@ fun PostDetailBottomSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Butonlar
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
                     onClick = onNavigate,

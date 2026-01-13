@@ -27,7 +27,7 @@ import com.wexec.sempati.R
 fun DiscoveryPostItem(
     profileImage: Int = R.drawable.ic_launcher_foreground,
     userName: String = "Emirhan Civelek",
-    postImage: Int = R.drawable.ic_launcher_background, // This should be string
+    postImage: Int = R.drawable.ic_launcher_background,
     description: String = "Bugün \"çokbilmiş\" ile mükemmel bir gün geçirdik."
 ) {
     Card(
@@ -84,7 +84,7 @@ fun DiscoveryPostItem(
                     .fillMaxWidth()
                     .height(270.dp),
                 contentScale = ContentScale.Crop
-            ) // This will be change with the AsyncImage
+            )
 
             Row(
                 modifier = Modifier

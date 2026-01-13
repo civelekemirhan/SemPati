@@ -7,7 +7,6 @@ import android.util.Log
 import java.io.File
 import java.io.IOException
 
-// Dosya: AudioRecorder.kt
 
 class AudioRecorder(private val context: Context) {
     private var recorder: MediaRecorder? = null
@@ -42,7 +41,6 @@ class AudioRecorder(private val context: Context) {
         }
     }
 
-    // stopRecording fonksiyonu aynı kalacak...
     fun stopRecording(): File? {
         return try {
             recorder?.stop()

@@ -7,8 +7,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PagedResponse<T>(
     @SerializedName("content")
-    val content: List<T>, // <-- ASIL MESAJLAR BURADA!
-
+    val content: List<T>,
     @SerializedName("page") val page: Int,
     @SerializedName("size") val size: Int,
     @SerializedName("totalElements") val totalElements: Long,

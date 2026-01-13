@@ -44,7 +44,9 @@ import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.core.common.model.ChatSummary
 import com.wexec.sempati.core.common.model.SummaryUser
+import com.wexec.sempati.core.common.model.UserIcon
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -182,7 +184,6 @@ fun ChatRecentTopBar(
                     }
                 }
             } else {
-                // Arama modundaysa temizle butonu
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { onSearchQueryChange("") }) {
                         Icon(Icons.Default.Close, "Temizle", tint = Color.Gray)
@@ -240,9 +241,12 @@ fun BlockedUsersDialog(
                                     .padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                val iconSelector = UserIcon.entries
+                                    .find { it.displayName == user.profileIcon }
+                                    ?.iconResId ?: R.drawable.anonim
                                 AsyncImage(
                                     model = ImageRequest.Builder(LocalContext.current)
-                                        .data(user.profileIcon ?: R.drawable.anonim)
+                                        .data(iconSelector)
                                         .crossfade(true).build(),
                                     placeholder = painterResource(R.drawable.anonim),
                                     error = painterResource(R.drawable.anonim),
@@ -294,7 +298,6 @@ fun BlockedUsersDialog(
     }
 }
 
-// ... ChatRecentListContent, ChatListItem ve formatTime (Mevcut haliyle aynı kalabilir) ...
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun ChatRecentListContent(
@@ -314,6 +317,7 @@ fun ChatRecentListContent(
                 key = { it.userId }
             ) { chatSummary ->
                 ChatListItem(
+                    userIcon = chatSummary.profileIcon ?: "ICON",
                     chat = chatSummary,
                     onClick = {
                         onChatClick(
@@ -363,6 +367,7 @@ fun EmptyChatState(modifier: Modifier = Modifier) {
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun ChatListItem(
+    userIcon: String,
     chat: ChatSummary,
     onClick: () -> Unit,
     onDelete: () -> Unit
@@ -379,14 +384,16 @@ fun ChatListItem(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // AVATAR
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(56.dp)
         ) {
+            val iconSelector = UserIcon.entries
+                .find { it.displayName == userIcon }
+                ?.iconResId ?: R.drawable.anonim
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
-                    .data(chat.profileIcon ?: R.drawable.anonim)
+                    .data(iconSelector)
                     .crossfade(true)
                     .build(),
                 placeholder = painterResource(R.drawable.anonim),
@@ -402,7 +409,6 @@ fun ChatListItem(
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // TEXT CONTENT
         Column(
             modifier = Modifier.weight(1f)
         ) {
@@ -454,7 +460,6 @@ fun ChatListItem(
             }
         }
 
-        // Long Press Menu
         DropdownMenu(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
@@ -476,7 +481,13 @@ fun ChatListItem(
 fun formatTime(timestamp: String?): String {
     if (timestamp.isNullOrEmpty()) return ""
     return try {
-        val messageDate = LocalDateTime.parse(timestamp)
+        val serverDateTime = LocalDateTime.parse(timestamp)
+
+        val messageDate = serverDateTime
+            .atZone(ZoneId.of("UTC"))
+            .withZoneSameInstant(ZoneId.systemDefault())
+            .toLocalDateTime()
+
         val now = LocalDateTime.now()
 
         when {

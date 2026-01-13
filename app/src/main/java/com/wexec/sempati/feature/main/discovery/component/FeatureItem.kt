@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 
-// Reels ve Kartlar için esnek özellik gösterim bileşeni
 @Composable
 fun FeatureItem(
     iconId: Int,

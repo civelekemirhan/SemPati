@@ -1,5 +1,6 @@
 package com.wexec.sempati.core.common.di
 
+import android.location.Geocoder
 import com.wexec.sempati.core.common.api.MapApiService
 import com.wexec.sempati.core.common.api.PetService
 import com.wexec.sempati.feature.main.addpet.PetRepository
@@ -24,8 +25,8 @@ object MapModule {
     }
 
     @Provides
-    fun providePetRepository(mapApiService: MapApiService): MapRepository {
-        return MapRepositoryImpl(mapApiService)
+    fun providePetRepository(mapApiService: MapApiService, geocoder: Geocoder): MapRepository {
+        return MapRepositoryImpl(mapApiService, geocoder)
     }
 
 }

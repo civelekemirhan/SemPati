@@ -1,7 +1,6 @@
 package com.wexec.sempati.feature.main.discovery.component.reels
 
 
-// Intent
 sealed interface ReelsIntent {
     data object LoadNextPage : ReelsIntent
     data class LikePost(val postId: Long) : ReelsIntent

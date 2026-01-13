@@ -35,4 +35,9 @@ sealed class AddPostIntent {
 
     data object Refresh : AddPostIntent()
     data object CreatePost : AddPostIntent()
+
+    object ConfirmCreatePost : AddPostIntent()
+    object ClearLocationAndCreatePost : AddPostIntent()
+
+    object ClearLocation : AddPostIntent()
 }

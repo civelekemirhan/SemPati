@@ -12,29 +12,24 @@ object DiscoveryPostManager {
         post: PostItem,
         onDmClick: (Long) -> Unit = {},
         onProfileClick: (Long) -> Unit = {},
-        onPostClick: (Long) -> Unit = {},
+        onPetClick: (Long) -> Unit = {},
         onLikeClick: (Long) -> Unit = {},
-        onCommentClick: (Long) -> Unit = {}
+        onCommentClick: (Long) -> Unit = {},
+        onLikeCountClick: (Long) -> Unit = {}
     ) {
-        // Post tipini belirle (Büyük/Küçük harf duyarlılığını kaldırarak)
         val selectedType = PostType.entries.find {
             it.name.equals(post.type, ignoreCase = true)
         } ?: PostType.NORMAL
 
-        // Kullanıcı ikonunu belirle
         val iconSelector: Int = UserIcon.entries
             .find { it.displayName == post.user?.profileIcon }
             ?.iconResId ?: R.drawable.anonim
 
-        // Null-safe değişkenler
         val userName = post.user?.nickname ?: "Anonim"
         val mediaUrls = post.mediaUrls ?: emptyList()
         val description = post.description ?: ""
 
-        // Diğer tipler için varsayılan değerler (İstersen bunları da post objesinden çekebilirsin)
-        val animalName = "Dostumuz"
-        val animalAge = "-"
-        val animalBreed = "Belirsiz"
+        val pets = post.taggedPets ?: emptyList()
 
         when (selectedType) {
             PostType.NORMAL -> {
@@ -46,11 +41,11 @@ object DiscoveryPostManager {
                     likeCount = (post.likeCount ?: 0).toString(),
                     commentCount = (post.comments?.size ?: 0).toString(),
                     isLiked = post.isLiked,
-                    // 🔥 GÜNCELLENEN KISIMLAR BURADA 🔥
-                    onProfileClick = { post.user?.id?.let { onProfileClick(it) } }, // Profil tıklama
+                    onProfileClick = { post.user?.id?.let { onProfileClick(it) } },
                     onLikeClick = { post.id?.let { onLikeClick(it) } },
                     onCommentClick = { post.id?.let { onCommentClick(it) } },
-                    onDmClick = { post.id?.let { onDmClick(it) } } // DM Tıklama
+                    onDmClick = { post.id?.let { onDmClick(it) } },
+                    onLikeCountClick = { post.id?.let { onLikeCountClick(it) } }
                 )
             }
 
@@ -58,16 +53,18 @@ object DiscoveryPostManager {
                 DiscoveryLostPostItem(
                     profileImage = iconSelector,
                     userName = userName,
-                    animalName = animalName,
                     mediaUrls = mediaUrls,
+                    pets = pets,
                     description = description,
                     likeCount = (post.likeCount ?: 0).toString(),
                     commentCount = (post.comments?.size ?: 0).toString(),
                     isLiked = post.isLiked,
                     onDmClick = { post.id?.let { onDmClick(it) } },
-                    onAnimalClick = { post.id?.let { onPostClick(it) } },
+                    onPetClick = onPetClick,
                     onLikeClick = { post.id?.let { onLikeClick(it) } },
-                    onCommentClick = { post.id?.let { onCommentClick(it) } }
+                    onCommentClick = { post.id?.let { onCommentClick(it) } },
+                    onLikeCountClick = { post.id?.let { onLikeCountClick(it) } },
+                    onProfileClick = { post.user?.id?.let { onProfileClick(it) } },
                 )
             }
 
@@ -75,18 +72,18 @@ object DiscoveryPostManager {
                 AdoptionPostItem(
                     profileImage = iconSelector,
                     userName = userName,
-                    animalName = animalName,
                     mediaUrls = mediaUrls,
-                    adoptionDescription = description,
-                    animalAge = animalAge,
-                    animalBreed = animalBreed,
+                    pets = pets,
+                    description = description,
                     likeCount = (post.likeCount ?: 0).toString(),
                     commentCount = (post.comments?.size ?: 0).toString(),
                     isLiked = post.isLiked,
                     onDmClick = { post.id?.let { onDmClick(it) } },
-                    onAnimalClick = { post.id?.let { onPostClick(it) } },
+                    onPetClick = onPetClick,
                     onLikeClick = { post.id?.let { onLikeClick(it) } },
-                    onCommentClick = { post.id?.let { onCommentClick(it) } }
+                    onCommentClick = { post.id?.let { onCommentClick(it) } },
+                    onLikeCountClick = { post.id?.let { onLikeCountClick(it) } },
+                    onProfileClick = { post.user?.id?.let { onProfileClick(it) } },
                 )
             }
 
@@ -94,23 +91,23 @@ object DiscoveryPostManager {
                 CaretakerRequestPostItem(
                     profileImage = iconSelector,
                     userName = userName,
-                    animalName = animalName,
                     mediaUrls = mediaUrls,
-                    requestDescription = description,
-                    animalAge = animalAge,
-                    animalBreed = animalBreed,
+                    pets = pets,
+                    description = description,
                     likeCount = (post.likeCount ?: 0).toString(),
                     commentCount = (post.comments?.size ?: 0).toString(),
                     isLiked = post.isLiked,
                     onDmClick = { post.id?.let { onDmClick(it) } },
-                    onAnimalClick = { post.id?.let { onPostClick(it) } },
+                    onPetClick = onPetClick,
                     onLikeClick = { post.id?.let { onLikeClick(it) } },
-                    onCommentClick = { post.id?.let { onCommentClick(it) } }
+                    onCommentClick = { post.id?.let { onCommentClick(it) } },
+                    onLikeCountClick = { post.id?.let { onLikeCountClick(it) } },
+                    onProfileClick = { post.user?.id?.let { onProfileClick(it) } },
                 )
             }
         }
     }
 }
-
-// Enum sınıfını da dosyanın altında veya ayrı bir dosyada tutabilirsin
 enum class PostType { NORMAL, LOST, ADOPTION, CARETAKER }
+
+

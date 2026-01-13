@@ -62,6 +62,12 @@ fun MainInsideNavGraph(
                     mainNavController.navigate(
                         ReelsScreenRoute
                     )
+                },
+                onPetClick = {
+                    mainNavController.navigate(PetStoryRoute(it.toInt()))
+                },
+                onCommentProfileClick = {
+                    mainNavController.navigate(ProfileDetailRoute(it))
                 }
             )
         }

@@ -14,6 +14,6 @@ data class RegisterRequest(
     val confirmPassword: String,
     @SerialName("email")
     val email: String,
-    @SerialName("phoneNumber")
+    @SerialName("gender")
     val gender: GenderType
 )

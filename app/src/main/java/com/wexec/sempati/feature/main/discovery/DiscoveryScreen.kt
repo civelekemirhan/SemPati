@@ -15,18 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import com.wexec.sempati.R
-
-
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -49,7 +44,7 @@ import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.feature.main.discovery.component.discovery.DiscoveryPostManager
 import com.wexec.sempati.feature.main.discovery.components.CommentSheetContent
-import com.wexec.sempati.feature.main.profile.ProfileIntent
+import com.wexec.sempati.feature.main.discovery.components.LikeSheetContent // 🔥 Eklendi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,7 +52,9 @@ fun DiscoveryScreen(
     viewModel: DiscoveryViewModel = hiltViewModel(),
     onProfileNameClick: (Int) -> Unit,
     onDmClick: (recipientId: Int, recipientName: String, recipientAvatar: String) -> Unit,
-    onReelsClick: () -> Unit
+    onReelsClick: () -> Unit,
+    onPetClick: (Long) -> Unit,
+    onCommentProfileClick: (Int) -> Unit
 ) {
     val uiDataState = viewModel.uiDataState.collectAsStateWithLifecycle()
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
@@ -68,8 +65,12 @@ fun DiscoveryScreen(
     val listState = rememberLazyListState()
     val context = LocalContext.current
 
+
     var showCommentSheet by remember { mutableStateOf(false) }
     var selectedPostIdForComment by remember { mutableStateOf<Long?>(null) }
+
+    var showLikeSheet by remember { mutableStateOf(false) }
+    var selectedPostIdForLikes by remember { mutableStateOf<Long?>(null) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -126,6 +127,38 @@ fun DiscoveryScreen(
                                 )
                             )
                         }
+                    },
+                    onClickComment = {
+                        if (it != null) {
+                            onCommentProfileClick(it.toInt())
+                        }
+                    }
+                )
+            } else {
+                Box(Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)) {
+                    CircularProgressIndicator(Modifier.align(Alignment.Center))
+                }
+            }
+        }
+    }
+
+    if (showLikeSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showLikeSheet = false },
+            sheetState = sheetState,
+            containerColor = Color.White,
+        ) {
+            val selectedPost = uiDataState.value.postList.find { it.id == selectedPostIdForLikes }
+
+            if (selectedPost != null) {
+                LikeSheetContent(
+                    likes = selectedPost.likes ?: emptyList(),
+                    currentUserId = uiDataState.value.currentUserId?.toLong() ?: -1L,
+                    onUserClick = { userId ->
+                        showLikeSheet = false // Sheet'i kapat
+                        onProfileNameClick(userId.toInt()) // Profile git
                     }
                 )
             } else {
@@ -160,7 +193,7 @@ fun DiscoveryScreen(
 
             IconButton(onClick = onReelsClick) {
                 Image(
-                    painter = painterResource(id = R.drawable.reelslogo),
+                    painter = painterResource(id = R.drawable.reelsicon),
                     contentDescription = "Reels Modu",
                     modifier = Modifier.size(32.dp)
                 )
@@ -170,75 +203,77 @@ fun DiscoveryScreen(
         Box(modifier = Modifier
             .weight(1f)
             .fillMaxWidth()) {
-
-                PullToRefreshBox(
-                    isRefreshing = isRefreshing,
-                    onRefresh = { viewModel.onIntent(DiscoveryIntent.Refresh) },
-                    modifier = Modifier.fillMaxSize(),
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = { viewModel.onIntent(DiscoveryIntent.Refresh) },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 80.dp),
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = 80.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        itemsIndexed(
-                            items = uiDataState.value.postList,
-                            key = { _, item -> item.id ?: 0 }
-                        ) { index, post ->
-                            Column {
-                                DiscoveryPostManager.PostCard(
-                                    post = post,
-                                    onProfileClick = { onProfileNameClick(it.toInt()) },
-                                    onLikeClick = { id ->
-                                        viewModel.onIntent(DiscoveryIntent.SetLike(id))
-                                    },
-                                    onCommentClick = { id ->
-                                        selectedPostIdForComment = id
-                                        showCommentSheet = true
-                                    },
-                                    onDmClick = { id ->
-                                        onDmClick(
-                                            post.user?.id?.toInt() ?: 2,
-                                            post.user?.nickname ?: "",
-                                            post.user?.profileIcon ?: "ICON2"
-                                        )
-                                    }
-                                )
-
-                                if (index < uiDataState.value.postList.lastIndex) {
-                                    HorizontalDivider(
-                                        thickness = 0.5.dp,
-                                        color = Color(0xFFE0E0E0)
+                    itemsIndexed(
+                        items = uiDataState.value.postList,
+                        key = { _, item -> item.id ?: 0 }
+                    ) { index, post ->
+                        Column {
+                            DiscoveryPostManager.PostCard(
+                                post = post,
+                                onProfileClick = { onProfileNameClick(it.toInt()) },
+                                onPetClick = { onPetClick(it) },
+                                onLikeClick = { id -> viewModel.onIntent(DiscoveryIntent.SetLike(id)) },
+                                onCommentClick = { id ->
+                                    selectedPostIdForComment = id
+                                    showCommentSheet = true
+                                },
+                                onDmClick = { id ->
+                                    onDmClick(
+                                        post.user?.id?.toInt() ?: 2,
+                                        post.user?.nickname ?: "",
+                                        post.user?.profileIcon ?: "ICON2"
                                     )
+                                },
+                                onLikeCountClick = { id ->
+                                    selectedPostIdForLikes = id
+                                    showLikeSheet = true
                                 }
-                            }
-                            if (index >= uiDataState.value.postList.lastIndex - 3 &&
-                                !uiDataState.value.isLoadingMore &&
-                                !uiDataState.value.isLastPage
-                            ) {
-                                LaunchedEffect(Unit) {
-                                    viewModel.onIntent(DiscoveryIntent.LoadNextPage)
-                                }
+                            )
+
+                            if (index < uiDataState.value.postList.lastIndex) {
+                                HorizontalDivider(
+                                    thickness = 0.5.dp,
+                                    color = Color(0xFFE0E0E0)
+                                )
                             }
                         }
+                        if (index >= uiDataState.value.postList.lastIndex - 3 &&
+                            !uiDataState.value.isLoadingMore &&
+                            !uiDataState.value.isLastPage
+                        ) {
+                            LaunchedEffect(Unit) {
+                                viewModel.onIntent(DiscoveryIntent.LoadNextPage)
+                            }
+                        }
+                    }
 
-                        if (uiDataState.value.isLoadingMore) {
-                            item {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    CircularProgressIndicator(
-                                        strokeWidth = 2.dp,
-                                        modifier = Modifier.padding(8.dp)
-                                    )
-                                }
+                    if (uiDataState.value.isLoadingMore) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.padding(8.dp)
+                                )
                             }
                         }
                     }
                 }
+            }
 
             if (uiDataState.value.postList.isEmpty() && uiState.value !is UiState.Loading) {
                 PullToRefreshBox(

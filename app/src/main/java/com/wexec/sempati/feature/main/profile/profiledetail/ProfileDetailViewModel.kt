@@ -25,12 +25,10 @@ class ProfileDetailViewModel @Inject constructor(
             }
 
             is ProfileDetailIntent.SetSelectedPet -> {
-                // Pet seçilirse yapılacak işlemler (detay sayfasına gitmek vs.)
-                // Şimdilik boş bırakıyorum
+
             }
 
             is ProfileDetailIntent.SetSelectedPost -> {
-                // Post seçilirse yapılacak işlemler
             }
         }
     }

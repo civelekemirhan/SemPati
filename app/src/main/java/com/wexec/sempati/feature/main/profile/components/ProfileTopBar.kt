@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.QrCode2 // 🔥 QR İkonu Import edildi
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,13 +36,14 @@ fun AnimatedTopBar(
     onLogoutClick: (() -> Unit)? = null,
     onAddPetClick: (() -> Unit)? = null,
     onBackClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier // <--- YENİ PARAMETRE
+    onQrClick: (() -> Unit)? = null,
+    onChatClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     val backgroundColor = if (isCollapsed) Color.White else Color.Transparent
     val elevation = if (isCollapsed) 4.dp else 0.dp
 
     Row(
-        // Dışarıdan gelen modifier'ı en başa ekliyoruz
         modifier = modifier
             .fillMaxWidth()
             .height(60.dp)
@@ -51,9 +54,7 @@ fun AnimatedTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        // ... (İçerik tamamen aynı kalacak) ...
 
-        // SOL KISIM
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (onBackClick != null) {
                 IconButton(onClick = onBackClick) {
@@ -96,8 +97,19 @@ fun AnimatedTopBar(
             }
         }
 
-        // SAĞ KISIM
         Row(verticalAlignment = Alignment.CenterVertically) {
+
+            if (onQrClick != null) {
+                IconButton(onClick = onQrClick) {
+                    Icon(
+                        imageVector = Icons.Default.QrCode2,
+                        contentDescription = "QR Kod",
+                        tint = Color.Black,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+
             if (onAddPetClick != null) {
                 IconButton(onClick = onAddPetClick) {
                     Icon(
@@ -108,6 +120,17 @@ fun AnimatedTopBar(
                     )
                 }
             }
+
+            if (onChatClick != null) {
+                IconButton(onClick = onChatClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                        contentDescription = "Sohbet Et",
+                        tint = Color.Black
+                    )
+                }
+            }
+
             if (onLogoutClick != null) {
                 IconButton(onClick = onLogoutClick) {
                     Icon(

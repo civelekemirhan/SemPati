@@ -3,14 +3,17 @@ package com.wexec.sempati.feature.main.addpet
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,6 +33,12 @@ fun AddPetScreen(
     val onIntent: (AddPetIntent) -> Unit = remember { viewModel::onIntent }
     val globalUiViewModel = LocalGlobalUiViewModel.current
 
+    val listState = rememberLazyListState()
+
+    val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
+    var isAnyFieldFocused by remember { mutableStateOf(false) }
+
     UiStateHandler(
         viewModel = viewModel,
         uiState = uiState.value,
@@ -48,11 +57,23 @@ fun AddPetScreen(
         }
     )
 
+    LaunchedEffect(isImeVisible, isAnyFieldFocused) {
+        if (isImeVisible && isAnyFieldFocused) {
+            val lastIndex = listState.layoutInfo.totalItemsCount - 1
+            if (lastIndex >= 0) {
+                listState.animateScrollToItem(lastIndex)
+            }
+        } else if (!isImeVisible && !isAnyFieldFocused) {
+            listState.animateScrollToItem(0)
+        }
+    }
+
     Scaffold(
         topBar = { AddPetTopBar(onBackClick, state, onIntent) },
         containerColor = Color.White
     ) { paddingValues ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
@@ -70,7 +91,17 @@ fun AddPetScreen(
             }
 
             item {
-                PetFormFields(state, onIntent)
+                PetFormFields(
+                    state = state,
+                    onIntent = onIntent,
+                    onFocusChanged = { focused ->
+                        isAnyFieldFocused = focused
+                    }
+                )
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(300.dp))
             }
         }
     }
@@ -127,12 +158,23 @@ fun AddPetTopBar(
 }
 
 @Composable
-fun PetFormFields(state: AddPetDataState, onIntent: (AddPetIntent) -> Unit) {
+fun PetFormFields(
+    state: AddPetDataState,
+    onIntent: (AddPetIntent) -> Unit,
+    onFocusChanged: (Boolean) -> Unit = {}
+) {
+    var isNameFocused by remember { mutableStateOf(false) }
+    var isAgeFocused by remember { mutableStateOf(false) }
+    var isBreedFocused by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isNameFocused, isAgeFocused, isBreedFocused) {
+        onFocusChanged(isNameFocused || isAgeFocused || isBreedFocused)
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(ComponentVerticalSpacing)
     ) {
-
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ModernTextField(
@@ -140,17 +182,24 @@ fun PetFormFields(state: AddPetDataState, onIntent: (AddPetIntent) -> Unit) {
                 onValueChange = { onIntent(AddPetIntent.SetPetName(it)) },
                 label = "Hayvan Adı",
                 placeholder = "Örn: Pamuk",
-                modifier = Modifier.weight(1.5f)
+                modifier = Modifier
+                    .weight(1.5f)
+                    .onFocusChanged { focusState ->
+                        isNameFocused = focusState.isFocused
+                    }
             )
             ModernTextField(
                 value = state.petAge,
                 onValueChange = { onIntent(AddPetIntent.SetPetAge(it)) },
                 label = "Yaş",
                 placeholder = "2",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { focusState ->
+                        isAgeFocused = focusState.isFocused
+                    }
             )
         }
-
 
         ModernSelectionGroup(
             title = "Türü",
@@ -159,7 +208,6 @@ fun PetFormFields(state: AddPetDataState, onIntent: (AddPetIntent) -> Unit) {
             onOptionSelected = { onIntent(AddPetIntent.SetPetGenus(it)) }
         )
 
-
         ModernSelectionGroup(
             title = "Cinsiyeti",
             options = petGenderOptions,
@@ -167,14 +215,15 @@ fun PetFormFields(state: AddPetDataState, onIntent: (AddPetIntent) -> Unit) {
             onOptionSelected = { onIntent(AddPetIntent.SetPetGender(it)) }
         )
 
-
         ModernTextField(
             value = state.petBreed,
             onValueChange = { onIntent(AddPetIntent.SetPetBreed(it)) },
             label = "Cinsi",
-            placeholder = "Örn: Golden, Tekir..."
+            placeholder = "Örn: Golden, Tekir...",
+            modifier = Modifier.onFocusChanged { focusState ->
+                isBreedFocused = focusState.isFocused
+            }
         )
-
 
         ModernSelectionGroup(
             title = "Kısırlaştırılmış mı?",

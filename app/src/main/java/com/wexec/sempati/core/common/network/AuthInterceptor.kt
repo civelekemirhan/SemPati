@@ -16,7 +16,6 @@ class AuthInterceptor @Inject constructor(
         val request = chain.request()
         val url = request.url.toString()
 
-        // Login/Register isteklerine token ekleme
         if (url.contains(ApiConstants.Auth.LOGIN) ||
             url.contains(ApiConstants.Auth.REGISTER) ||
             url.contains(ApiConstants.Auth.REFRESH_TOKEN) ||
@@ -26,7 +25,6 @@ class AuthInterceptor @Inject constructor(
             return chain.proceed(request)
         }
 
-        // Token'ı senkron olarak al
         val token = runBlocking {
             try {
                 dataStoreManager.getAccessToken.first()

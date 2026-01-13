@@ -163,6 +163,7 @@ class ProfileViewModel @Inject constructor(
                 is BaseResponse.Success -> {
                     updateState {
                         copy(
+                            userId = response.data.id?.toInt() ?: 0,
                             userName = response.data.nickname ?: "",
                             userGender = response.data.gender ?: "",
                             userMail = response.data.email ?: "",

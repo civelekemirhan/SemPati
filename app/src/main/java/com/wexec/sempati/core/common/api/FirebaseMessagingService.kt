@@ -90,7 +90,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             this,
             senderId ?: Random.nextInt(),
             intent,
-            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
         val channelId = "sempati_main_channel_v7"

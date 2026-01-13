@@ -30,9 +30,8 @@ class AddPostViewModel @Inject constructor(
 
     override suspend fun handleIntent(intent: AddPostIntent) {
         when (intent) {
-            is AddPostIntent.ProcessMedia -> {
-                processMedia(intent.context, intent.uris)
-            }
+            // --- MEDYA İŞLEMLERİ ---
+            is AddPostIntent.ProcessMedia -> processMedia(intent.context, intent.uris)
 
             is AddPostIntent.AddMedia -> {
                 updateState {
@@ -54,22 +53,15 @@ class AddPostViewModel @Inject constructor(
                             selectedMediaUris = selectedMediaUris - intent.uri,
                             selectedMediaParts = newParts
                         )
-                    } else {
-                        this
-                    }
+                    } else this
                 }
             }
 
+            // --- FORM VERİLERİ ---
             is AddPostIntent.ToggleAnimal -> {
                 updateState {
                     val exists = selectedAnimals.any { it.id == intent.pet.id }
-                    copy(
-                        selectedAnimals = if (exists) {
-                            selectedAnimals.filterNot { it.id == intent.pet.id }
-                        } else {
-                            selectedAnimals + intent.pet
-                        }
-                    )
+                    copy(selectedAnimals = if (exists) selectedAnimals.filterNot { it.id == intent.pet.id } else selectedAnimals + intent.pet)
                 }
             }
 
@@ -83,64 +75,115 @@ class AddPostViewModel @Inject constructor(
             }
 
             is AddPostIntent.SetLocation -> {
-                updateState {
-                    copy(latitude = intent.latitude, longitude = intent.longitude)
-                }
+                updateState { copy(latitude = intent.latitude, longitude = intent.longitude) }
             }
 
-            AddPostIntent.CreatePost -> createPost()
+            is AddPostIntent.SetDescription -> updateState { copy(description = intent.description) }
 
-            is AddPostIntent.SetDescription -> {
-                updateState { copy(description = intent.description) }
-            }
+            is AddPostIntent.SetPostType -> updateState { copy(selectedPostType = intent.type) }
 
-            is AddPostIntent.SetPostType -> {
-                updateState { copy(selectedPostType = intent.type) }
-            }
-
-            is AddPostIntent.SetMediaPermission -> {
-                updateState {
-                    copy(
-                        isMediaPermissionAsked = true,
-                        isMediaPermissionGranted = intent.granted
-                    )
-                }
+            is AddPostIntent.SetMediaPermission -> updateState {
+                copy(
+                    isMediaPermissionAsked = true,
+                    isMediaPermissionGranted = intent.granted
+                )
             }
 
             AddPostIntent.Refresh -> getPets()
+
+            // --- PAYLAŞIM VE KONTROL AKSİYONLARI ---
+
+            // 1. Sadece konumu temizle (Paylaşım yapmadan state'i sıfırlar)
+            // Bu, GPS kapalıyken eski konum bilgisinin kalmasını önler.
+            AddPostIntent.ClearLocation -> {
+                updateState { copy(latitude = null, longitude = null) }
+            }
+
+            // 2. Kullanıcı "Paylaş"a bastığında burası çalışır: Kuralları kontrol eder.
+            AddPostIntent.CreatePost -> validateAndCreatePost()
+
+            // 3. Bakıcı güvenlik uyarısına "Konumlu Paylaş" denirse burası çalışır.
+            AddPostIntent.ConfirmCreatePost -> submitPostToApi()
+
+            // 4. Bakıcı güvenlik uyarısında "Konumu Kaldır ve Paylaş" denirse burası çalışır.
+            AddPostIntent.ClearLocationAndCreatePost -> {
+                // Konumu sil ve DOĞRUDAN API'ye gönder
+                updateState { copy(latitude = null, longitude = null) }
+                submitPostToApi()
+            }
+        }
+    }
+
+    private fun validateAndCreatePost() {
+        val state = uiDataState.value
+
+        // Konum dolu mu kontrolü
+        val hasLocation = !state.latitude.isNullOrEmpty() && !state.longitude.isNullOrEmpty()
+
+        when (state.selectedPostType) {
+            // KAYIP İLANI: Android tarafında engel yok. Konum yoksa Backend hata döner, biz de gösteririz.
+            Post.PostType.LOST_POST -> {
+                submitPostToApi()
+            }
+
+            // BAKICI İLANI: Eğer konum verisi DOLU ise uyar.
+            // (GPS kapalıyken ClearLocation çağrıldığı için burası hasLocation=false gelir ve uyarı çıkmaz)
+            Post.PostType.CARETAKER_REQUEST -> {
+                if (hasLocation) {
+                    updateUiState(UiState.Error(999, "Güvenlik Uyarısı"))
+                    return
+                }
+                submitPostToApi()
+            }
+
+            // DİĞER TİPLER: Direkt paylaş
+            else -> {
+                submitPostToApi()
+            }
+        }
+    }
+
+    private fun submitPostToApi() {
+        viewModelScope.launch {
+            updateUiState(UiState.Loading)
+            val response = addPostRepository.createPost(uiDataState.value)
+
+            when (response) {
+                is BaseResponse.Success -> {
+                    updateUiState(UiState.Success(response.data, "Paylaşım Onay Sürecinde"))
+                    // Başarılı olursa state'i temizle ama hayvan listesi kalsın
+                    updateState { AddPostDataState().copy(pets = uiDataState.value.pets) }
+                }
+
+                is BaseResponse.Error -> {
+                    // Backend'den gelen (örn: "Konum Zorunlu") hatası burada yakalanır
+                    errorHandling(response.error)
+                }
+            }
         }
     }
 
     private fun processMedia(context: Context, uris: List<Uri>) {
         viewModelScope.launch(Dispatchers.IO) {
             updateUiState(UiState.Loading)
-
             val newParts = mutableListOf<MultipartBody.Part>()
             val validUris = mutableListOf<Uri>()
 
             uris.forEach { uri ->
                 try {
                     val contentResolver = context.contentResolver
-
                     val type = contentResolver.getType(uri) ?: "application/octet-stream"
-
                     val extension =
                         MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "bin"
-
                     val inputStream = contentResolver.openInputStream(uri)
                     val bytes = inputStream?.readBytes()
                     inputStream?.close()
 
                     if (bytes != null) {
                         val requestBody = bytes.toRequestBody(type.toMediaTypeOrNull())
-
                         val fileName = "media_${System.currentTimeMillis()}.$extension"
-
-                        val part = MultipartBody.Part.createFormData(
-                            "images",
-                            fileName,
-                            requestBody
-                        )
+                        val part =
+                            MultipartBody.Part.createFormData("images", fileName, requestBody)
                         newParts.add(part)
                         validUris.add(uri)
                     }
@@ -164,40 +207,9 @@ class AddPostViewModel @Inject constructor(
         viewModelScope.launch {
             updateUiState(UiState.Loading)
             val response = petRepository.getPets()
-            when (response) {
-                is BaseResponse.Error -> errorHandling(response.error)
-                is BaseResponse.Success -> {
-                    updateState { copy(pets = response.data) }
-                    updateUiState(UiState.Success(response.data, "")) // Gerekirse açılabilir
-                }
-            }
-        }
-    }
-
-    private fun createPost() {
-        val state = uiDataState.value
-        viewModelScope.launch {
-
-            val isLostPost = state.selectedPostType == Post.PostType.LOST_POST
-            val hasLocation = !state.latitude.isNullOrEmpty() && !state.longitude.isNullOrEmpty()
-
-            if (isLostPost && !hasLocation) {
-                updateUiState(UiState.Error(-1, "Kayıp ilanlarında konum bilgisi zorunludur."))
-                return@launch
-            }
-
-            updateUiState(UiState.Loading)
-            val response = addPostRepository.createPost(uiDataState.value)
-
-            when (response) {
-                is BaseResponse.Success -> {
-                    updateUiState(UiState.Success(response.data, "Paylaşım Onay Sürecinde"))
-                    updateState { AddPostDataState() }
-                }
-
-                is BaseResponse.Error -> {
-                    errorHandling(response.error)
-                }
+            if (response is BaseResponse.Success) {
+                updateState { copy(pets = response.data) }
+                updateUiState(UiState.Success(response.data, ""))
             }
         }
     }

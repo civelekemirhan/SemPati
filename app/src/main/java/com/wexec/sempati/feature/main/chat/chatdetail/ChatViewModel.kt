@@ -31,8 +31,6 @@ class ChatViewModel @Inject constructor(
     private var messageCollectionJob: Job? = null
 
     init {
-        // Socket bağlantısını biz başlatmıyoruz (GlobalVM yapıyor).
-        // Biz sadece mesajları ve bağlantı durumunu dinliyoruz.
         startCollectingMessages()
         observeConnectionStatus()
     }
@@ -40,7 +38,6 @@ class ChatViewModel @Inject constructor(
     private fun observeConnectionStatus() {
         viewModelScope.launch {
             repository.observeConnection().collect { type ->
-                // UI'da yeşil/kırmızı nokta göstermek istersen bu state'i kullanabilirsin
                 if (type == LifecycleEvent.Type.OPENED) {
                     updateState { copy(isConnected = true) }
                 } else if (type == LifecycleEvent.Type.ERROR || type == LifecycleEvent.Type.CLOSED) {
@@ -57,7 +54,6 @@ class ChatViewModel @Inject constructor(
             repository.observeMessages().collect { newMessage ->
                 val currentOpenChatId = uiDataState.value.recipientId
 
-                // Mesaj bu sohbet penceresine mi ait?
                 val belongsToThisChat = if (newMessage.isFromMe) {
                     newMessage.recipientId == currentOpenChatId
                 } else {
@@ -66,7 +62,6 @@ class ChatViewModel @Inject constructor(
 
                 if (belongsToThisChat) {
                     updateState { copy(messages = messages + newMessage) }
-                    // Karşıdan geldiyse ve bu ekran açıksa okundu olarak işaretle
                     if (!newMessage.isFromMe) {
                         markAsRead(currentOpenChatId)
                     }
@@ -78,13 +73,11 @@ class ChatViewModel @Inject constructor(
     @RequiresApi(Build.VERSION_CODES.O)
     override suspend fun handleIntent(intent: ChatIntent) {
         when (intent) {
-            // Bu intentler artık sadece durumu kontrol etmek için var, bağlantıyı kesmek için değil
             ChatIntent.InitializeSocket -> {
-                if (!uiDataState.value.isConnected) repository.connect() // Sadece kopuksa dene
+                if (!uiDataState.value.isConnected) repository.connect()
             }
 
             ChatIntent.DisconnectSocket -> {
-                // Ekrandan çıkarken disconnect yapmıyoruz. Sadece job iptal edilebilir.
                 messageCollectionJob?.cancel()
             }
 
@@ -122,7 +115,6 @@ class ChatViewModel @Inject constructor(
         val currentRecipientId = uiDataState.value.recipientId
         if (currentRecipientId != -1 && content.isNotBlank()) {
             val now = LocalDateTime.now()
-            // Geçici mesajı ekrana bas (Optimistic UI)
             val tempMessage = ChatMessage(
                 id = System.currentTimeMillis(),
                 content = content,
@@ -202,7 +194,6 @@ class ChatViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
-        // DİKKAT: Sadece mesajları dinlemeyi bırak, socket'i koparma!
         messageCollectionJob?.cancel()
     }
 }

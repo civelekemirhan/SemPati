@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -29,6 +30,7 @@ import com.wexec.sempati.R
 import com.wexec.sempati.core.common.LocalGlobalUiViewModel
 import com.wexec.sempati.feature.main.chat.chat_recent.ChatRecentViewModel
 import com.wexec.sempati.navigation.util.*
+import kotlinx.coroutines.delay
 
 data class BottomNavItem(
     val title: String,
@@ -49,6 +51,25 @@ fun MainScreen(mainNavController: NavHostController) {
         globalViewModel.connectSocket()
     }
 
+    val pendingDeepLink by globalViewModel.pendingChatDeepLink.collectAsStateWithLifecycle()
+
+    LaunchedEffect(pendingDeepLink) {
+        pendingDeepLink?.let { route ->
+            delay(100)
+            mainNavController.navigate(route)
+            globalViewModel.clearPendingDeepLink()
+        }
+    }
+
+    val pendingProfileDeepLink by globalViewModel.pendingProfileDeepLink.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingProfileDeepLink) {
+        pendingProfileDeepLink?.let { route ->
+            delay(100)
+            mainNavController.navigate(route)
+            globalViewModel.clearPendingProfileDeepLink()
+        }
+    }
+
     val bottomNavController = rememberNavController()
 
     val navigateToTab: (AppRoute) -> Unit = { route ->
@@ -64,7 +85,7 @@ fun MainScreen(mainNavController: NavHostController) {
     val navItems = listOf(
         BottomNavItem("Keşfet", DiscoveryRoute, iconRes = R.drawable.discovery_icon),
         BottomNavItem("Harita", MapRoute, iconRes = R.drawable.map_icon),
-        BottomNavItem("", AddPostRoute, iconRes = R.drawable.add_btn_ic, isFab = true),
+        BottomNavItem("Paylaşım", AddPostRoute, iconRes = R.drawable.add_btn_ic, isFab = true),
         BottomNavItem("Sohbet", ChatRecentRoute, iconVector = Icons.AutoMirrored.Filled.Send),
         BottomNavItem("Profil", ProfileRoute, iconRes = R.drawable.profile_icon)
     )
@@ -113,7 +134,6 @@ fun CustomBottomNavigation(
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
-                // Tıklama efekti (Ripple) kaldırmak için InteractionSource kullanıyoruz
                 val interactionSource = remember { MutableInteractionSource() }
 
                 Box(

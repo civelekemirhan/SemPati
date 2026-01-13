@@ -24,9 +24,9 @@ import com.wexec.sempati.feature.main.discovery.component.discovery.PostType
 fun MainReelsScreen(
     postList: List<PostItem>,
     onCloseClick: () -> Unit,
-    onLikeClick: (Long) -> Unit,    // Yeni Parametre
-    onCommentClick: (Long) -> Unit, // Yeni Parametre
-    onDmClick: (Long) -> Unit       // Yeni Parametre
+    onLikeClick: (Long) -> Unit,
+    onCommentClick: (Long) -> Unit,
+    onDmClick: (Long) -> Unit
 ) {
     val pagerState = rememberPagerState(pageCount = { postList.size })
 
@@ -52,8 +52,6 @@ fun MainReelsScreen(
                 val iconSelector: Int = UserIcon.entries
                     .find { it.displayName == post.user?.profileIcon }
                     ?.iconResId ?: R.drawable.anonim
-
-                // Tüm layoutlar artık GenericReelLayout kullanıyor, sadece içindeki text değişiyor.
                 GenericReelLayout(
                     post = post,
                     isCurrentPage = isCurrentPage,
@@ -61,14 +59,14 @@ fun MainReelsScreen(
                     onCommentClick = { post.id?.let { onCommentClick(it) } },
                     onDmClick = { post.id?.let { onDmClick(it) } }
                 ) {
-                    // Tipe göre metin içeriğini belirle
+
                     when (selectedType) {
                         PostType.LOST -> {
                             AnimalReelContent(
                                 profileImage = iconSelector,
                                 userName = post.user?.nickname ?: "Anonim",
                                 description = post.description ?: "",
-                                animalName = "KAYIP", // Başlık olarak kullandık
+                                animalName = "KAYIP",
                                 features = listOf(
                                     Pair(
                                         R.drawable.ic_launcher_background,
@@ -112,15 +110,13 @@ fun MainReelsScreen(
                 }
             }
 
-            // KAPAT BUTONU (Sol Üst)
-            // Altındaki Sempativi logosu silindi.
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = "Kapat",
                 tint = Color.White,
                 modifier = Modifier
-                    .align(Alignment.TopStart) // Sol üst
-                    .padding(start = 16.dp, top = 40.dp) // Status bar payı
+                    .align(Alignment.TopStart)
+                    .padding(start = 16.dp, top = 40.dp)
                     .size(32.dp)
                     .clickable { onCloseClick() }
             )

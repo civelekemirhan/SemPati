@@ -6,6 +6,8 @@ import com.wexec.sempati.core.common.CoreViewModel
 import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.data.BaseResponse
 import com.wexec.sempati.core.common.data.DataStoreManager
+import com.wexec.sempati.core.common.model.LikeDto
+import com.wexec.sempati.core.common.model.UserDto
 // Repository'ye erişim için DiscoveryRepository'yi buraya inject etmemiz gerekebilir
 // veya PostDetailRepository içinde de bu fonksiyonlar olmalı.
 // Şimdilik DiscoveryRepository'yi buraya ekliyorum çünkü like/comment orada.
@@ -38,6 +40,9 @@ class PostDetailViewModel @Inject constructor(
             is PostDetailIntent.SetLike -> likePost(intent.postId)
             is PostDetailIntent.MakeComment -> makeComment(intent.postId, intent.comment)
             is PostDetailIntent.DeletePost -> deletePost(intent.postId)
+            is PostDetailIntent.DeleteComment -> {
+                deleteComment(intent.commentId)
+            }
         }
     }
 
@@ -56,17 +61,56 @@ class PostDetailViewModel @Inject constructor(
             }
         }
     }
+    private fun deleteComment(commentId: Int) {
+        viewModelScope.launch {
+            val response = discoveryRepository.deleteComment(commentId)
+            when (response) {
+                is BaseResponse.Success -> {
+                    val currentPost = uiDataState.value.postItem ?: return@launch
+
+                    val updatedComments = currentPost.comments?.filter {
+                        it.id?.toInt() != commentId
+                    }
+
+                    val updatedPost = currentPost.copy(comments = updatedComments)
+
+                    updateState { copy(postItem = updatedPost) }
+                }
+
+                is BaseResponse.Error -> errorHandling(response.error)
+            }
+        }
+    }
 
     private fun likePost(postId: Int) {
         val currentPost = uiDataState.value.postItem ?: return
+        val myUserId = uiDataState.value.currentUserId ?: return
 
         val newIsLiked = !currentPost.isLiked
-        val currentCount = currentPost.likeCount ?: 0
-        val newLikeCount = if (newIsLiked) currentCount + 1 else maxOf(0, currentCount - 1)
+
+        val currentLikes = currentPost.likes?.toMutableList() ?: mutableListOf()
+
+        if (newIsLiked) {
+            val myLike = LikeDto(
+                id = System.currentTimeMillis(),
+                user = UserDto(
+                    id = myUserId.toLong(),
+                    nickname = "Sen",
+                    profileIcon = null,
+                    email = null, gender = null, bio = null, pets = null, posts = null
+                )
+            )
+            currentLikes.add(0, myLike)
+        } else {
+            currentLikes.removeAll { it.user?.id?.toInt() == myUserId }
+        }
+
+        val newLikeCount = currentLikes.size
 
         val updatedPost = currentPost.copy(
             isLiked = newIsLiked,
-            likeCount = newLikeCount
+            likeCount = newLikeCount,
+            likes = currentLikes
         )
 
         updateState { copy(postItem = updatedPost) }

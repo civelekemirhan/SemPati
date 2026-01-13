@@ -11,7 +11,7 @@ import ua.naiksoftware.stomp.dto.LifecycleEvent
 import java.io.File
 
 interface ChatRepository {
-    // Socket İşlemleri
+
     fun connect()
     fun disconnect()
     fun observeConnection(): Flow<LifecycleEvent.Type>

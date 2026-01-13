@@ -2,11 +2,14 @@ package com.wexec.sempati.feature.main.postdetail
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -17,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Videocam
@@ -28,7 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -48,14 +54,19 @@ import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.UiStateHandler
 import com.wexec.sempati.core.common.model.UserIcon
 import com.wexec.sempati.core.common_ui.VideoPlayer
+import com.wexec.sempati.feature.main.discovery.component.discovery.PostType
 import com.wexec.sempati.feature.main.discovery.components.CommentSheetContent
+import com.wexec.sempati.feature.main.discovery.components.LikeSheetContent
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostDetailScreen(
     postId: Int?,
     onBackClick: () -> Unit,
-    viewModel: PostDetailViewModel = hiltViewModel()
+    viewModel: PostDetailViewModel = hiltViewModel(),
+    onCommentProfileClick: (Int) -> Unit
 ) {
     val uiDataState by viewModel.uiDataState.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -66,8 +77,13 @@ fun PostDetailScreen(
     var showCommentSheet by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
+    var showLikeSheet by remember { mutableStateOf(false) }
+
     val optionsSheetState = rememberModalBottomSheetState()
     val commentSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val likeSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var showHeartAnim by remember { mutableStateOf(false) }
 
     LaunchedEffect(postId) {
         postId?.let { viewModel.onIntent(PostDetailIntent.LoadPostDetail(it)) }
@@ -102,7 +118,27 @@ fun PostDetailScreen(
                     }
                 },
                 onDeleteComment = { commentId ->
-                    // viewModel.onIntent(PostDetailIntent.DeleteComment(commentId))
+                    viewModel.onIntent(PostDetailIntent.DeleteComment(commentId.toInt()))
+                },
+                onClickComment = { userId ->
+                    userId?.let { onCommentProfileClick(it.toInt()) }
+                }
+            )
+        }
+    }
+
+    if (showLikeSheet && uiDataState.postItem != null) {
+        ModalBottomSheet(
+            onDismissRequest = { showLikeSheet = false },
+            sheetState = likeSheetState,
+            containerColor = Color.White,
+        ) {
+            LikeSheetContent(
+                likes = uiDataState.postItem!!.likes ?: emptyList(),
+                currentUserId = uiDataState.currentUserId?.toLong() ?: -1L,
+                onUserClick = { userId ->
+                    showLikeSheet = false
+                    onCommentProfileClick(userId.toInt())
                 }
             )
         }
@@ -154,7 +190,6 @@ fun PostDetailScreen(
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
                         ) {
-                            // --- USER INFO ---
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -194,39 +229,85 @@ fun PostDetailScreen(
                                     }
                                 }
                             }
-
-                            // --- MEDIA PAGER (VIDEO DESTEKLİ) ---
                             if (!post.mediaUrls.isNullOrEmpty()) {
                                 val pagerState =
                                     rememberPagerState(pageCount = { post.mediaUrls!!.size })
                                 val isSettled = !pagerState.isScrollInProgress
 
-                                // DÜZELTME 1: Box'a clipToBounds ekledik
-                                Box(modifier = Modifier.clipToBounds()) {
+                                Box(
+                                    modifier = Modifier
+                                        .clipToBounds()
+                                        .aspectRatio(1f)
+                                ) {
                                     HorizontalPager(
                                         state = pagerState,
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .aspectRatio(1f) // Kare Görünüm
-                                            .background(Color.Black) // Arka plan siyah (Video için)
+                                            .fillMaxSize()
+                                            .background(Color.Black)
                                     ) { page ->
                                         val mediaUrl = post.mediaUrls!![page]
                                         val isVideo = mediaUrl.lowercase().endsWith(".mp4") ||
                                                 mediaUrl.lowercase().endsWith(".mov") ||
                                                 mediaUrl.lowercase().contains("video")
 
-                                        // Sadece o anki sayfa ise ve scroll durduysa oynat
                                         val shouldPlay =
                                             (pagerState.currentPage == page) && isSettled
 
                                         DetailMediaItem(
                                             url = mediaUrl,
                                             isVideo = isVideo,
-                                            shouldAutoPlay = shouldPlay
+                                            shouldAutoPlay = shouldPlay,
+                                            onDoubleTap = {
+                                                if (!post.isLiked) {
+                                                    post.id?.let {
+                                                        viewModel.onIntent(
+                                                            PostDetailIntent.SetLike(it.toInt())
+                                                        )
+                                                    }
+                                                }
+                                                showHeartAnim = true
+                                            }
                                         )
                                     }
 
-                                    // Sayfa Göstergesi
+                                    val selectedType = PostType.entries.find {
+                                        it.name.equals(
+                                            post.type,
+                                            ignoreCase = true
+                                        )
+                                    }
+                                    val (badgeText, badgeColor) = when (selectedType) {
+                                        PostType.LOST -> "KAYIP" to Color(0xFFD32F2F)
+                                        PostType.ADOPTION -> "YUVA ARIYOR" to Color(0xFF00B894)
+                                        PostType.CARETAKER -> "BAKICI ARANIYOR" to Color(0xFFFFA502)
+                                        else -> null to Color.Transparent
+                                    }
+
+                                    if (badgeText != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(12.dp)
+                                                .background(
+                                                    badgeColor.copy(alpha = 0.9f),
+                                                    RoundedCornerShape(4.dp)
+                                                )
+                                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = badgeText,
+                                                color = Color.White,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 0.5.sp
+                                            )
+                                        }
+                                    }
+
+                                    if (showHeartAnim) {
+                                        DetailHeartAnimation { showHeartAnim = false }
+                                    }
+
                                     if (post.mediaUrls!!.size > 1) {
                                         Row(
                                             modifier = Modifier
@@ -255,7 +336,6 @@ fun PostDetailScreen(
                                 }
                             }
 
-                            // --- ACTIONS ---
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -276,13 +356,18 @@ fun PostDetailScreen(
                                         modifier = Modifier.size(28.dp)
                                     )
                                 }
+
+                                // 🔥 Beğeni Sayısına Tıklama Özelliği
                                 Text(
                                     text = (post.likeCount ?: 0).toString(),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier
+                                        .clickable { showLikeSheet = true }
+                                        .padding(start = 4.dp, end = 8.dp)
                                 )
 
-                                Spacer(modifier = Modifier.width(16.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
 
                                 IconButton(onClick = { showCommentSheet = true }) {
                                     Icon(
@@ -300,17 +385,19 @@ fun PostDetailScreen(
                                 Spacer(modifier = Modifier.weight(1f))
                             }
 
-                            // --- DETAILS ---
+
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 15.dp)
                             ) {
+
                                 if ((post.likeCount ?: 0) > 0) {
                                     Text(
                                         text = "${post.likeCount} beğenme",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
+                                        fontSize = 14.sp,
+                                        modifier = Modifier.clickable { showLikeSheet = true }
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
                                 }
@@ -412,31 +499,35 @@ fun PostDetailScreen(
 fun DetailMediaItem(
     url: String,
     isVideo: Boolean,
-    shouldAutoPlay: Boolean
+    shouldAutoPlay: Boolean,
+    showPlayIcon: Boolean = false,
+    onDoubleTap: () -> Unit = {}
 ) {
     var isUserPaused by remember { mutableStateOf(false) }
-
-    // Kullanıcıya oynatılıyor mu?
-    val isPlaying = shouldAutoPlay && !isUserPaused
 
     Card(
         shape = RoundedCornerShape(0.dp),
         modifier = Modifier
             .fillMaxSize()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                if (isVideo) isUserPaused = !isUserPaused
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        onDoubleTap()
+                    },
+                    onTap = {
+                        if (isVideo) {
+                            isUserPaused = !isUserPaused
+                        }
+                    }
+                )
             }
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
 
-            // 1. KATMAN: KAPAK RESMİ (THUMBNAIL)
-            // Video oynasa bile altta bu resim durur, böylece yüklenirken siyah ekran görünmez.
+
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
-                    .data(url) // Coil videodan otomatik resim alır
+                    .data(url)
                     .crossfade(true)
                     .build(),
                 contentDescription = null,
@@ -444,9 +535,8 @@ fun DetailMediaItem(
                 contentScale = ContentScale.Crop
             )
 
-            // 2. KATMAN: VIDEO PLAYER
+
             if (isVideo && shouldAutoPlay) {
-                // Sadece ve sadece oynatma sırası bendeyse Player'ı sahneye çağır
                 VideoPlayer(
                     uri = Uri.parse(url),
                     shouldPlay = !isUserPaused,
@@ -454,7 +544,6 @@ fun DetailMediaItem(
                 )
             }
 
-            // 3. KATMAN: İKONLAR
             if (isVideo) {
                 if (isUserPaused) {
                     Icon(
@@ -464,7 +553,6 @@ fun DetailMediaItem(
                         modifier = Modifier.size(64.dp)
                     )
                 } else if (!shouldAutoPlay) {
-                    // Video olduğunu belli eden küçük ikon (Liste kayarken görünür)
                     Icon(
                         imageVector = Icons.Default.Videocam,
                         contentDescription = null,
@@ -477,5 +565,36 @@ fun DetailMediaItem(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun DetailHeartAnimation(onAnimFinished: () -> Unit) {
+    val scale = remember { Animatable(0f) }
+    val alpha = remember { Animatable(1f) }
+
+    LaunchedEffect(Unit) {
+        scale.animateTo(
+            targetValue = 1.3f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium
+            )
+        )
+        delay(300)
+        launch { scale.animateTo(0f) }
+        launch { alpha.animateTo(0f) }
+        onAnimFinished()
+    }
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Icon(
+            imageVector = Icons.Default.Favorite,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = alpha.value),
+            modifier = Modifier
+                .size(100.dp)
+                .scale(scale.value)
+        )
     }
 }

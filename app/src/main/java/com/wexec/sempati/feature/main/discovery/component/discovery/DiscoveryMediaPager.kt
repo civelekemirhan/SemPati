@@ -2,8 +2,7 @@ package com.wexec.sempati.feature.main.discovery.component.discovery
 
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -18,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -29,12 +29,12 @@ import com.wexec.sempati.core.common_ui.VideoPlayer
 fun DiscoveryMediaPager(
     mediaUrls: List<String>,
     onItemClick: () -> Unit,
+    onDoubleTap: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (mediaUrls.isEmpty()) return
 
     val pagerState = rememberPagerState { mediaUrls.size }
-    // Scroll durduysa videoyu yükle
     val isSettled = !pagerState.isScrollInProgress
 
     Box(modifier = modifier.clipToBounds()) {
@@ -51,11 +51,11 @@ fun DiscoveryMediaPager(
                 url = url,
                 isVideo = isVideo,
                 shouldPlay = shouldPlay,
-                onItemClick = onItemClick
+                onItemClick = onItemClick,
+                onDoubleTap = onDoubleTap
             )
         }
 
-        // Nokta Göstergesi
         if (mediaUrls.size > 1) {
             Row(
                 Modifier
@@ -88,7 +88,8 @@ fun MediaItemView(
     url: String,
     isVideo: Boolean,
     shouldPlay: Boolean,
-    onItemClick: () -> Unit
+    onItemClick: () -> Unit,
+    onDoubleTap: () -> Unit // 🔥 EKLENDİ
 ) {
     var isUserPaused by remember { mutableStateOf(false) }
     var isVideoRendered by remember { mutableStateOf(false) }
@@ -98,18 +99,25 @@ fun MediaItemView(
             .fillMaxSize()
             .clipToBounds()
             .background(Color.Black)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { if (isVideo) isUserPaused = !isUserPaused else onItemClick() },
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        onDoubleTap()
+                    },
+                    onTap = {
+                        if (isVideo) {
+                            isUserPaused = !isUserPaused
+                        } else {
+                            onItemClick()
+                        }
+                    }
+                )
+            },
         contentAlignment = Alignment.Center
     ) {
-        // KATMAN 1: KAPAK RESMİ (Thumbnail)
-        // Video olsa bile bu resim en altta hep durur.
-        // Böylece video yüklenirken siyah ekran yerine bu resmi görürüz.
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
-                .data(url) // Coil video url'sinden thumbnail üretebilir (VideoFrameDecoder varsa)
+                .data(url)
                 .crossfade(true)
                 .build(),
             contentDescription = null,
@@ -117,27 +125,21 @@ fun MediaItemView(
             modifier = Modifier.fillMaxSize()
         )
 
-        // KATMAN 2: VİDEO OYNATICI
         if (isVideo) {
-            // Eğer oynatma sırası bendeyse ve kullanıcı durdurmadıysa Player'ı koy
             if (shouldPlay) {
-                // VideoPlayer artık onRenderedFirstFrame parametresini kabul ediyor
                 VideoPlayer(
                     uri = Uri.parse(url),
                     shouldPlay = !isUserPaused,
                     onRenderedFirstFrame = {
-                        isVideoRendered = true // Video hazır!
+                        isVideoRendered = true
                     },
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                // Scroll yapılıyorsa veya sıra bende değilse
                 isVideoRendered = false
                 isUserPaused = false
             }
 
-            // KATMAN 3: İKONLAR
-            // Video render edildi ve kullanıcı elle durdurduysa Play ikonu göster
             if (isVideoRendered && isUserPaused) {
                 Icon(
                     Icons.Default.PlayCircle,
@@ -147,7 +149,6 @@ fun MediaItemView(
                 )
             }
 
-            // Henüz oynamıyorsa (Scroll sırasında) sağ üste video ikonu koy
             if (!shouldPlay) {
                 Icon(
                     Icons.Default.Videocam, null, tint = Color.White.copy(0.8f),

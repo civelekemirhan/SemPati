@@ -6,8 +6,11 @@ import com.wexec.sempati.core.common.CoreViewModel
 import com.wexec.sempati.core.common.UiState
 import com.wexec.sempati.core.common.data.BaseResponse
 import com.wexec.sempati.core.common.data.DataStoreManager
+import com.wexec.sempati.feature.main.addpet.PetRepository
 import com.wexec.sempati.feature.main.discovery.component.data.Post
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async     // EKLENDİ
+import kotlinx.coroutines.awaitAll  // EKLENDİ
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -15,17 +18,16 @@ import javax.inject.Inject
 @HiltViewModel
 class DiscoveryViewModel @Inject constructor(
     private val discoveryRepository: DiscoveryRepository,
+    private val petRepository: PetRepository,
     private val dataStoreManager: DataStoreManager
 ) : CoreViewModel<DiscoveryDataState, DiscoveryIntent>(DiscoveryDataState()) {
 
     private val PAGE_SIZE = 15
 
     init {
-        // ViewModel başladığında ID'yi al ve state'e kaydet
         viewModelScope.launch {
             val myUserId = dataStoreManager.getUserId.firstOrNull()
             updateState { copy(currentUserId = myUserId) }
-            // ID alındıktan sonra postları çekmek daha güvenli olabilir ama paralel de olabilir.
             getPosts(isFirstLoad = true, newFilter = uiDataState.value.postType)
         }
     }
@@ -62,37 +64,20 @@ class DiscoveryViewModel @Inject constructor(
 
     private fun deleteComment(postId: Int, commentId: Int) {
         viewModelScope.launch {
-            // İsteğe bağlı: UI'da loading göstermek istersen
-            // updateUiState(UiState.Loading)
-
-            // Yorum silme isteği
             val response = discoveryRepository.deleteComment(commentId)
-
             when (response) {
                 is BaseResponse.Success -> {
-                    // Listeyi güncelleme mantığı
                     val currentList = uiDataState.value.postList.toMutableList()
                     val index = currentList.indexOfFirst { it.id?.toInt() == postId }
-
                     if (index != -1) {
                         val post = currentList[index]
-
-                        // Yorum listesinden silinen yorumu filtrele
                         val updatedComments = post.comments?.filter { it.id?.toInt() != commentId }
-
-                        // Postu güncelle (yorum sayısı otomatik azalmış olacak)
                         currentList[index] = post.copy(comments = updatedComments)
-
-                        updateState {
-                            // .toList() ile yeni referans
-                            copy(postList = currentList.toList())
-                        }
+                        updateState { copy(postList = currentList.toList()) }
                     }
                 }
 
-                is BaseResponse.Error -> {
-                    errorHandling(response.error)
-                }
+                is BaseResponse.Error -> errorHandling(response.error)
             }
         }
     }
@@ -100,30 +85,21 @@ class DiscoveryViewModel @Inject constructor(
     private fun makeComment(postId: Long, text: String) {
         viewModelScope.launch {
             val response = discoveryRepository.makeComment(postId.toInt(), text)
-
             when (response) {
                 is BaseResponse.Success -> {
                     val newComment = response.data
-
                     val currentList = uiDataState.value.postList.toMutableList()
                     val index = currentList.indexOfFirst { it.id == postId }
-
                     if (index != -1) {
                         val post = currentList[index]
                         val updatedComments = ArrayList(post.comments ?: emptyList())
                         updatedComments.add(newComment)
-
                         currentList[index] = post.copy(comments = updatedComments)
-
-                        updateState {
-                            copy(postList = currentList.toList())
-                        }
+                        updateState { copy(postList = currentList.toList()) }
                     }
                 }
 
-                is BaseResponse.Error -> {
-                    errorHandling(response.error)
-                }
+                is BaseResponse.Error -> errorHandling(response.error)
             }
         }
     }
@@ -134,19 +110,37 @@ class DiscoveryViewModel @Inject constructor(
 
         if (index != -1) {
             val post = currentList[index]
-
             val newIsLiked = !post.isLiked
-            val currentCount = post.likeCount ?: 0
-            val newLikeCount = if (newIsLiked) currentCount + 1 else maxOf(0, currentCount - 1)
 
-            currentList[index] = post.copy(
+            val currentLikes = post.likes?.toMutableList() ?: mutableListOf()
+            val myUserIdStr = uiDataState.value.currentUserId
+            val myUserId = myUserIdStr?.toInt()?.toLong() ?: 0L
+
+            if (newIsLiked) {
+                val myLike = com.wexec.sempati.core.common.model.LikeDto(
+                    id = System.currentTimeMillis(),
+                    user = com.wexec.sempati.core.common.model.UserDto(
+                        id = myUserId,
+                        nickname = "Sen",
+                        profileIcon = null,
+                        email = null, gender = null, bio = null, pets = null, posts = null
+                    )
+                )
+                currentLikes.add(0, myLike)
+            } else {
+                currentLikes.removeAll { it.user?.id == myUserId }
+            }
+
+            val newLikeCount = currentLikes.size
+
+            val updatedPost = post.copy(
                 isLiked = newIsLiked,
-                likeCount = newLikeCount
+                likeCount = newLikeCount,
+                likes = currentLikes
             )
 
-            updateState {
-                copy(postList = currentList.toList())
-            }
+            currentList[index] = updatedPost
+            updateState { copy(postList = currentList.toList()) }
 
             viewModelScope.launch {
                 try {
@@ -160,7 +154,6 @@ class DiscoveryViewModel @Inject constructor(
 
     private fun getPosts(isFirstLoad: Boolean, newFilter: Post.PostType?) {
         viewModelScope.launch {
-            // State'den ID'yi al (init bloğunda zaten set edilmişti) veya tekrar çek
             val myUserIdStr = uiDataState.value.currentUserId?.toString()
                 ?: dataStoreManager.getUserId.firstOrNull()?.toString()
 
@@ -199,16 +192,32 @@ class DiscoveryViewModel @Inject constructor(
                     val rawItems = payload.content ?: emptyList()
 
                     val processedItems = rawItems.map { post ->
-                        val amILiked = if (myUserIdStr != null && myUserIdStr != "null") {
-                            post.likes?.any { likeDto ->
-                                val likerId = likeDto.user?.id?.toString()
-                                likerId == myUserIdStr
-                            } ?: false
-                        } else {
-                            false
+                        async {
+                            val amILiked = if (myUserIdStr != null && myUserIdStr != "null") {
+                                post.likes?.any { likeDto ->
+                                    val likerId = likeDto.user?.id?.toString()
+                                    likerId == myUserIdStr
+                                } ?: false
+                            } else {
+                                false
+                            }
+                            val resolvedPets = if (!post.taggedPetIds.isNullOrEmpty()) {
+                                post.taggedPetIds.map { petId ->
+                                    async {
+                                        val petRes = petRepository.getPetInfoById(petId.toInt())
+                                        if (petRes is BaseResponse.Success) petRes.data else null
+                                    }
+                                }.awaitAll().filterNotNull()
+                            } else {
+                                null
+                            }
+
+                            post.copy(
+                                isLiked = amILiked,
+                                taggedPets = resolvedPets
+                            )
                         }
-                        post.copy(isLiked = amILiked)
-                    }
+                    }.awaitAll()
 
                     val isLast = payload.last ?: true
                     val currentPosts = if (isFirstLoad) emptyList() else uiDataState.value.postList

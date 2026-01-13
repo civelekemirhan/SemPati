@@ -68,22 +68,20 @@ fun ChatScreen(
     recipientName: String,
     recipientAvatar: String?,
     onBackClick: () -> Unit,
+    onNavigateToProfile: () -> Unit,
     viewModel: ChatViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
 
-    // --- 1. Bildirim Engelleme (Aktif Sohbet) ---
     DisposableEffect(recipientId) {
         ChatStateManager.activeRecipientUserId = recipientId
         onDispose { ChatStateManager.activeRecipientUserId = null }
     }
 
-    // --- 2. State Tanımları ---
     var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
     val audioRecorder = remember { AudioRecorder(context) }
     var isRecording by remember { mutableStateOf(false) }
 
-    // --- 3. İzin ve Galeri Başlatıcıları ---
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -115,7 +113,6 @@ fun ChatScreen(
         .find { it.displayName == recipientAvatar }
         ?.iconResId ?: R.drawable.anonim
 
-    // --- Tam Ekran Resim Dialogu ---
     if (fullScreenImageUrl != null) {
         FullScreenImageDialog(
             imageUrl = fullScreenImageUrl!!,
@@ -136,12 +133,12 @@ fun ChatScreen(
         onDeleteMessage = { messageId -> viewModel.onIntent(ChatIntent.DeleteMessage(messageId)) },
         onAttachClick = { galleryLauncher.launch("image/*") },
         onImageClick = { url -> fullScreenImageUrl = url },
-        // 🔥 Engelleme İşlemi
         onBlockUser = {
             viewModel.onIntent(ChatIntent.BlockUser)
             Toast.makeText(context, "Kullanıcı engellendi", Toast.LENGTH_SHORT).show()
-            onBackClick() // Engelledikten sonra çık
+            onBackClick()
         },
+        onNavigateToProfile = onNavigateToProfile,
         onStartRecording = {
             if (ContextCompat.checkSelfPermission(
                     context,
@@ -187,13 +184,13 @@ fun ChatContent(
     onAttachClick: () -> Unit,
     onImageClick: (String) -> Unit,
     onBlockUser: () -> Unit,
+    onNavigateToProfile: () -> Unit,
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit
 ) {
     val listState = rememberLazyListState()
     val groupedMessages = remember(messages) { messages.groupBy { it.getHeaderDate() } }
 
-    // Menü görünürlük durumu
     var showMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(messages.size) {
@@ -205,7 +202,12 @@ fun ChatContent(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable(
+                            onClick = onNavigateToProfile
+                        )
+                    ) {
                         Image(
                             painter = painterResource(recipientAvatar),
                             contentDescription = null,
@@ -221,11 +223,6 @@ fun ChatContent(
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1
                             )
-                            Text(
-                                if (isConnected) "Çevrimiçi" else "Bağlanıyor...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (isConnected) Color(0xFF4CAF50) else Color.Gray
-                            )
                         }
                     }
                 },
@@ -238,7 +235,6 @@ fun ChatContent(
                     }
                 },
                 actions = {
-                    // 🔥 3 Nokta Menüsü (Engelleme)
                     Box {
                         IconButton(onClick = { showMenu = true }) {
                             Icon(Icons.Default.MoreVert, "Seçenekler")
@@ -346,12 +342,10 @@ fun ChatInputBar(
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Ataç
         IconButton(onClick = { if (isEnabled) onAttachClick() }) {
             Icon(Icons.Default.AttachFile, contentDescription = "Medya", tint = Color.Gray)
         }
 
-        // Orta Kısım (Kayıt Bilgisi veya TextField)
         if (isRecording) {
             Box(
                 modifier = Modifier
@@ -388,9 +382,7 @@ fun ChatInputBar(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // Sağ Buton (Mikrofon veya Gönder)
         if (showMic) {
-            // 🔥 Çakışmayı önleyen Surface + pointerInput çözümü
             Surface(
                 shape = CircleShape,
                 color = if (isRecording) Color.Red else MaterialTheme.colorScheme.primary,
@@ -401,10 +393,10 @@ fun ChatInputBar(
                             onPress = {
                                 if (isEnabled) {
                                     try {
-                                        onStartRecording() // Basınca Başla
-                                        awaitRelease()     // Bırakmayı bekle
+                                        onStartRecording()
+                                        awaitRelease()
                                     } finally {
-                                        onStopRecording()  // Bırakınca Durdur
+                                        onStopRecording()
                                     }
                                 }
                             }
@@ -421,7 +413,6 @@ fun ChatInputBar(
                 }
             }
         } else {
-            // Standart Gönder Butonu
             FloatingActionButton(
                 onClick = { if (isEnabled) onSendMessage() },
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -483,13 +474,12 @@ fun MessageBubble(
                             .height(220.dp)
                             .padding(4.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onImageClick(message.content) }, // Tıklayınca büyüt
+                            .clickable { onImageClick(message.content) },
                         contentScale = ContentScale.Crop
                     )
                 }
 
                 "AUDIO" -> {
-                    // 🔥 WhatsApp Tarzı Oynatıcı
                     AudioMessagePlayer(
                         audioUrl = message.content,
                         isFromMe = isFromMe
@@ -516,7 +506,6 @@ fun MessageBubble(
                     .padding(end = 6.dp, bottom = 2.dp)
             )
 
-            // Mesaj Menüsü
             DropdownMenu(
                 expanded = showMenu,
                 onDismissRequest = { showMenu = false },
@@ -545,7 +534,6 @@ fun MessageBubble(
     }
 }
 
-// 🔥 Özelleştirilmiş Ses Oynatıcı
 @Composable
 fun AudioMessagePlayer(
     audioUrl: String,
@@ -667,7 +655,6 @@ fun AudioMessagePlayer(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // Slider ve Süre
         Column(modifier = Modifier.weight(1f)) {
             Slider(
                 value = sliderPosition,
@@ -730,7 +717,6 @@ fun formatDuration(millis: Int): String {
     return String.format("%02d:%02d", minutes, seconds)
 }
 
-// 🔥 Tam Ekran Resim Görüntüleyici
 @Composable
 fun FullScreenImageDialog(imageUrl: String, onDismiss: () -> Unit) {
     Dialog(

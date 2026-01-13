@@ -39,24 +39,21 @@ fun EditProfileBottomSheet(
     currentBio: String,
     currentGender: String,
     onDismiss: () -> Unit,
-    onSaveProfile: (String, String, String, String) -> Unit, // Profil güncelleme
-    onChangePassword: (String, String) -> Unit, // Şifre değiştirme (Mevcut, Yeni)
-    onDeleteAccount: () -> Unit // Hesabı sil
+    onSaveProfile: (String, String, String, String) -> Unit,
+    onChangePassword: (String, String) -> Unit,
+    onDeleteAccount: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
 
-    // Tab State
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     val tabs = listOf("Profil Bilgileri", "Hesap Ayarları")
 
-    // Profile States
     var nickname by remember { mutableStateOf(currentNickname) }
     var selectedIconName by remember { mutableStateOf(currentIconName) }
     var bioText by remember { mutableStateOf(currentBio) }
     var selectedGender by remember { mutableStateOf(currentGender) }
 
-    // Password States
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmNewPassword by remember { mutableStateOf("") }
@@ -74,7 +71,6 @@ fun EditProfileBottomSheet(
                 .padding(bottom = 20.dp)
         ) {
 
-            // Başlık ve Tab Row
             Text(
                 text = "Profili Düzenle",
                 fontSize = 20.sp,
@@ -111,17 +107,14 @@ fun EditProfileBottomSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // İçerik Alanı (Scrollable)
             Column(
                 modifier = Modifier
-                    .weight(1f, fill = false) // BottomSheet içinde scroll için önemli
+                    .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
             ) {
                 when (selectedTabIndex) {
                     0 -> {
-                        // --- TAB 1: PROFIL BILGILERI ---
 
-                        /* Nickname */
                         Text("Kullanıcı Adı", fontSize = 14.sp, color = Color.Gray)
                         Spacer(Modifier.height(6.dp))
                         OutlinedTextField(
@@ -135,7 +128,6 @@ fun EditProfileBottomSheet(
 
                         Spacer(modifier = Modifier.height(20.dp))
 
-                        /* Avatar */
                         Text("Profil İkonu", fontSize = 14.sp, color = Color.Gray)
                         Spacer(Modifier.height(8.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -167,7 +159,6 @@ fun EditProfileBottomSheet(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        /* Bio */
                         Text("Biyografi", fontSize = 14.sp, color = Color.Gray)
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(
@@ -190,7 +181,6 @@ fun EditProfileBottomSheet(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        /* Gender */
                         Text("Cinsiyet", fontSize = 14.sp, color = Color.Gray)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -243,7 +233,6 @@ fun EditProfileBottomSheet(
                         )
                         Spacer(Modifier.height(12.dp))
 
-                        /* Mevcut Şifre */
                         OutlinedTextField(
                             value = currentPassword,
                             onValueChange = { currentPassword = it },
@@ -255,7 +244,6 @@ fun EditProfileBottomSheet(
                         )
                         Spacer(Modifier.height(8.dp))
 
-                        /* Yeni Şifre */
                         OutlinedTextField(
                             value = newPassword,
                             onValueChange = { newPassword = it },
@@ -267,7 +255,6 @@ fun EditProfileBottomSheet(
                         )
                         Spacer(Modifier.height(8.dp))
 
-                        /* Yeni Şifre Tekrar */
                         OutlinedTextField(
                             value = confirmNewPassword,
                             onValueChange = { confirmNewPassword = it },

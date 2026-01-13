@@ -162,4 +162,10 @@ dependencies {
 
 
     implementation("com.github.AbedElazizShe:LightCompressor:1.2.3")
+
+    implementation("com.google.zxing:core:3.5.1")
+
+
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    
 }

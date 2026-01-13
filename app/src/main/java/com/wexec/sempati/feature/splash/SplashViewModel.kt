@@ -40,26 +40,20 @@ class SplashViewModel @Inject constructor(
 
     private fun checkSession() {
         viewModelScope.launch {
-            // 1. Onboarding Kontrolü
             val isOnboardingSeen = dataStoreManager.isOnboardingSeen.firstOrNull() ?: false
             if (!isOnboardingSeen) {
                 _destination.value = SplashDestination.Onboarding
                 return@launch
             }
 
-            // ----------------------------------------------------------------
-            // 🔥 KRİTİK HAMLE: GÜNCELLEME SENARYOSU İÇİN TOKEN KURTARMA
-            // ----------------------------------------------------------------
-            // DataStore'da token var mı? Yoksa Firebase'den ZORLA al.
+
             var fcmToken = dataStoreManager.getFcmToken.firstOrNull()
 
             if (fcmToken.isNullOrEmpty()) {
                 Log.d("SPLASH_DEBUG", "DataStore'da FCM Token yok. Firebase'den isteniyor...")
                 try {
-                    // Firebase'in o anki token'ını manuel çekiyoruz
                     fcmToken = FirebaseMessaging.getInstance().token.await()
 
-                    // Bulduğumuz token'ı hemen DataStore'a zulalayalım
                     if (!fcmToken.isNullOrEmpty()) {
                         Log.d("SPLASH_DEBUG", "Token bulundu ve kaydedildi: $fcmToken")
                         dataStoreManager.saveFcmToken(fcmToken)
@@ -68,16 +62,12 @@ class SplashViewModel @Inject constructor(
                     Log.e("SPLASH_DEBUG", "Firebase Token alınamadı: ${e.message}")
                 }
             }
-            // ----------------------------------------------------------------
 
-
-            // 2. Verileri Çek
             val isRememberMe = dataStoreManager.getRememberMe.firstOrNull() ?: false
             val accessToken = dataStoreManager.getAccessToken.firstOrNull()
             val refreshToken = dataStoreManager.getRefreshToken.firstOrNull()
 
 
-            // 3. "Beni Hatırla" KAPALI ise Temizlik
             if (!isRememberMe) {
                 Log.d("SPLASH_DEBUG", "Beni Hatırla KAPALI. Temizlik başlıyor...")
                 if (!accessToken.isNullOrEmpty()) {
@@ -93,13 +83,11 @@ class SplashViewModel @Inject constructor(
                 return@launch
             }
 
-            // 4. Token Yoksa -> Login
             if (accessToken.isNullOrEmpty()) {
                 _destination.value = SplashDestination.Login
                 return@launch
             }
 
-            // 5. Token Süresi Dolmuşsa -> Refresh
             if (JwtUtils.isTokenExpired(accessToken)) {
                 Log.d("SPLASH_DEBUG", "Token süresi dolmuş. Yenileme deneniyor...")
                 if (!refreshToken.isNullOrEmpty()) {
@@ -113,7 +101,6 @@ class SplashViewModel @Inject constructor(
                                 response.payload.refreshToken
                             )
 
-                            // Token yenilendi, FCM'i de SYNC et (Elimizdeki fcmToken ile)
                             if (!fcmToken.isNullOrEmpty()) {
                                 try {
                                     authRepository.updateFcmToken(fcmToken)
@@ -139,10 +126,8 @@ class SplashViewModel @Inject constructor(
                     _destination.value = SplashDestination.Login
                 }
             } else {
-                // 6. Token Geçerli -> Main
-                Log.d("SPLASH_DEBUG", "✅ Token geçerli. Direkt Main'e gidiliyor.")
+                Log.d("SPLASH_DEBUG", "Token geçerli. Direkt Main'e gidiliyor.")
 
-                // SYNC: Güncelleme sonrası token değişmese bile backend ile eşle
                 if (!fcmToken.isNullOrEmpty()) {
                     try {
                         authRepository.updateFcmToken(fcmToken)

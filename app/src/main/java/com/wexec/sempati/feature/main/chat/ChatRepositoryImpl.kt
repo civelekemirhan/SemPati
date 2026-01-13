@@ -100,7 +100,6 @@ class ChatRepositoryImpl @Inject constructor(
         awaitClose { disposable?.dispose() }
     }
 
-    // --- API IMPLEMENTASYONLARI ---
 
     override suspend fun getChatHistory(recipientId: Int): BaseResponse<PagedResponse<ChatMessageDto>> {
         return safeApiCall { chatApiService.getChatHistory(recipientId) }

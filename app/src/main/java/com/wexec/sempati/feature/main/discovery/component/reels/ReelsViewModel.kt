@@ -5,8 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.wexec.sempati.core.common.CoreViewModel
 import com.wexec.sempati.core.common.data.BaseResponse
 import com.wexec.sempati.core.common.data.DataStoreManager
+import com.wexec.sempati.core.common.model.LikeDto
+import com.wexec.sempati.core.common.model.PetDto
+import com.wexec.sempati.core.common.model.PostItem
+import com.wexec.sempati.core.common.model.UserDto
+import com.wexec.sempati.feature.main.addpet.PetRepository // Repository'yi import etmeyi unutma
 import com.wexec.sempati.feature.main.discovery.DiscoveryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -14,6 +21,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ReelsViewModel @Inject constructor(
     private val repository: DiscoveryRepository,
+    private val petRepository: PetRepository,
     private val dataStoreManager: DataStoreManager
 ) : CoreViewModel<ReelsUiDataState, ReelsIntent>(ReelsUiDataState()) {
 
@@ -34,18 +42,9 @@ class ReelsViewModel @Inject constructor(
     override suspend fun handleIntent(intent: ReelsIntent) {
         when (intent) {
             ReelsIntent.LoadNextPage -> {
-                // EĞER SON SAYFADAYSAK KESİNLİKLE YENİ İSTEK ATMA
-                if (uiDataState.value.isLastPage) {
-                    Log.d("ReelsVM", "🛑 Zaten son sayfadayız, istek atılmadı.")
-                    return
-                }
-
-                // Yükleme devam ediyorsa bekle
-                if (!uiDataState.value.isLoading) {
-                    loadReels(isFirstLoad = false)
-                }
+                if (uiDataState.value.isLastPage) return
+                if (!uiDataState.value.isLoading) loadReels(isFirstLoad = false)
             }
-
             is ReelsIntent.LikePost -> likePost(intent.postId)
             is ReelsIntent.MakeComment -> makeComment(intent.postId, intent.comment)
             is ReelsIntent.DeleteComment -> deleteComment(intent.postId, intent.commentId)
@@ -54,7 +53,6 @@ class ReelsViewModel @Inject constructor(
 
     private fun loadReels(isFirstLoad: Boolean) {
         viewModelScope.launch {
-            // Güvenlik: Yükleniyorsa veya BİTTİYSE işlem yapma
             if (!isFirstLoad && (uiDataState.value.isLoading || uiDataState.value.isLastPage)) return@launch
 
             val currentPage = if (isFirstLoad) 0 else uiDataState.value.page
@@ -88,46 +86,50 @@ class ReelsViewModel @Inject constructor(
             when (response) {
                 is BaseResponse.Success -> {
                     val rawItems = response.data?.content ?: emptyList()
-                    val isLastFromApi = response.data?.last ?: true // API "Bitti" dedi mi?
+                    val isLastFromApi = response.data?.last ?: true
 
-                    // --- İŞLEME VE FİLTRELEME ---
-                    val processedItems = rawItems
-                        .filter { !it.mediaUrls.isNullOrEmpty() } // Medyasızları at
+                    val basicProcessedItems = rawItems
+                        .filter { !it.mediaUrls.isNullOrEmpty() }
                         .map { post ->
                             val amILiked = if (myUserIdStr != null && myUserIdStr != "null") {
                                 post.likes?.any { it.user?.id?.toString() == myUserIdStr } ?: false
                             } else false
                             post.copy(isLiked = amILiked)
                         }
+                    val fullyEnrichedItems = basicProcessedItems.map { post ->
+                        async {
+                            if (post.taggedPetIds.isNullOrEmpty()) {
+                                post
+                            } else {
+                                val petDetails = post.taggedPetIds.map { petId ->
+                                    async {
+                                        val petResponse =
+                                            petRepository.getPetInfoById(petId.toInt())
+                                        if (petResponse is BaseResponse.Success) petResponse.data else null
+                                    }
+                                }.awaitAll().filterNotNull()
+                                post.copy(taggedPets = petDetails)
+                            }
+                        }
+                    }.awaitAll()
 
                     val currentList = if (isFirstLoad) emptyList() else uiDataState.value.reelsList
-
-                    // Listeyi birleştir ve kopyaları temizle
-                    val updatedList = (currentList + processedItems).distinctBy { it.id }
-
-                    // Liste gerçekten büyüdü mü?
+                    val updatedList = (currentList + fullyEnrichedItems).distinctBy { it.id }
                     val didListGrow = updatedList.size > currentList.size
 
-                    // --- KARAR ANI ---
-
                     if (isLastFromApi) {
-                        // 1. API "Son sayfa" dediyse: Kaydet ve Dükkanı Kapat.
                         updateState {
                             copy(
                                 reelsList = updatedList,
                                 isLoading = false,
-                                isLastPage = true // ARTIK BİTTİ
+                                isLastPage = true
                             )
                         }
-                        Log.d("ReelsVM", "🏁 Tüm veriler çekildi. Son sayfa.")
                     } else if (!didListGrow) {
-                        // 2. API devam dedi ama elimizdeki veriler çöp çıktı (Filtrelendi/Duplicate).
-                        // Kullanıcıyı bekletme, hemen sonraki sayfayı dene.
-                        Log.d("ReelsVM", "⚠️ Sayfa $currentPage verimsizdi, otomatik atlanıyor...")
+                        Log.d("ReelsVM", "Sayfa verimsizdi, atlanıyor...")
                         updateState { copy(page = currentPage + 1, isLoading = false) }
-                        loadReels(isFirstLoad = false) // Recursive (Kendini tekrar çağır)
+                        loadReels(isFirstLoad = false)
                     } else {
-                        // 3. Her şey yolunda, yeni veri geldi.
                         updateState {
                             copy(
                                 reelsList = updatedList,
@@ -147,16 +149,46 @@ class ReelsViewModel @Inject constructor(
         }
     }
 
+
     private fun likePost(postId: Long) {
         val currentList = uiDataState.value.reelsList.toMutableList()
         val index = currentList.indexOfFirst { it.id == postId }
+
         if (index != -1) {
             val post = currentList[index]
             val newIsLiked = !post.isLiked
-            val currentCount = post.likeCount ?: 0
-            val newLikeCount = if (newIsLiked) currentCount + 1 else maxOf(0, currentCount - 1)
-            currentList[index] = post.copy(isLiked = newIsLiked, likeCount = newLikeCount)
+
+            val currentLikes = post.likes?.toMutableList() ?: mutableListOf()
+            val myUserIdStr = uiDataState.value.currentUserId
+            val myUserId = myUserIdStr?.toLongOrNull() ?: 0L
+
+            if (newIsLiked) {
+
+                val myLike = LikeDto(
+                    id = System.currentTimeMillis(),
+                    user = UserDto(
+                        id = myUserId,
+                        nickname = "Sen",
+                        profileIcon = null,
+                        email = null, gender = null, bio = null, pets = null, posts = null
+                    )
+                )
+                currentLikes.add(0, myLike)
+            } else {
+                currentLikes.removeAll { it.user?.id == myUserId }
+            }
+
+            val newLikeCount = currentLikes.size
+
+            val updatedPost = post.copy(
+                isLiked = newIsLiked,
+                likeCount = newLikeCount,
+                likes = currentLikes
+            )
+
+            currentList[index] = updatedPost
             updateState { copy(reelsList = currentList.toList()) }
+
             viewModelScope.launch {
                 try {
                     repository.toggleLike(postId.toInt())

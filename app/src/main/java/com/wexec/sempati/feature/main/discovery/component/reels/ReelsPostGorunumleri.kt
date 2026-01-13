@@ -25,7 +25,6 @@ import com.wexec.sempati.core.common.model.PostItem
 import com.wexec.sempati.feature.main.discovery.component.discovery.MediaItemView
 import com.wexec.sempati.feature.main.discovery.component.discovery.isVideoUrl
 
-// 🔥 ANA LAYOUT BİLEŞENİ
 @Composable
 fun GenericReelLayout(
     post: PostItem,
@@ -33,18 +32,16 @@ fun GenericReelLayout(
     onLikeClick: () -> Unit,
     onCommentClick: () -> Unit,
     onDmClick: () -> Unit,
-    contentSection: @Composable () -> Unit // Değişen içerik kısmı (Textler)
+    contentSection: @Composable () -> Unit
 ) {
     ReelBackground(mediaUrls = post.mediaUrls ?: emptyList(), shouldPlay = isCurrentPage) {
 
-        // SOL ALT: İÇERİK (Yazılar, Kullanıcı Adı vb.)
         Column(modifier = Modifier
             .align(Alignment.BottomStart)
             .padding(bottom = 30.dp)) {
             contentSection()
         }
 
-        // SAĞ ALT: AKSİYONLAR (Like, Comment, DM Butonları)
         Box(modifier = Modifier.align(Alignment.BottomEnd)) {
             ReelActionColumn(
                 post = post,
@@ -68,23 +65,20 @@ fun ReelBackground(
         .fillMaxSize()
         .background(Color.Black)) {
 
-        // --- 1. MEDYA KONTROLÜ (Siyah Ekran Fix) ---
         if (mediaUrls.isEmpty()) {
-            // Eğer medya yoksa şık bir gradient arka plan göster
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                Color(0xFF2C3E50), // Koyu Mavi
-                                Color(0xFF000000)  // Siyah
+                                Color(0xFF2C3E50),
+                                Color(0xFF000000)
                             )
                         )
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                // Ortaya silik bir ikon
                 Icon(
                     imageVector = Icons.Default.ImageNotSupported,
                     contentDescription = null,
@@ -93,7 +87,6 @@ fun ReelBackground(
                 )
             }
         } else {
-            // Medya varsa oynatıcıyı göster
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 val url = mediaUrls[page]
                 val isVideo = isVideoUrl(url)
@@ -103,12 +96,12 @@ fun ReelBackground(
                     url = url,
                     isVideo = isVideo,
                     shouldPlay = playThisMedia,
-                    onItemClick = {}
+                    onItemClick = {},
+                    onDoubleTap = {}
                 )
             }
         }
 
-        // --- 2. GÖLGE KATMANI (Yazıların Okunması İçin) ---
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -120,8 +113,6 @@ fun ReelBackground(
                     )
                 )
         )
-
-        // --- 3. PAGER INDICATOR (Çoklu Medya Varsa) ---
         if (mediaUrls.size > 1) {
             Row(
                 Modifier
@@ -146,12 +137,10 @@ fun ReelBackground(
             }
         }
 
-        // --- 4. İÇERİĞİ ÇİZ ---
         content()
     }
 }
 
-// 🔥 SAĞ TARAFTAKİ BUTONLAR
 @Composable
 fun ReelActionColumn(
     post: PostItem,
@@ -164,7 +153,6 @@ fun ReelActionColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Kalp İkonu
         val heartIcon =
             if (post.isLiked) R.drawable.reshot_icon_heart_nz4p6xs2bv else R.drawable.heart_thin_icon
         val heartTint = if (post.isLiked) Color.Red else Color.White
@@ -176,14 +164,12 @@ fun ReelActionColumn(
             onClick = onLikeClick
         )
 
-        // Yorum İkonu
         ReelIconAction(
             iconId = R.drawable.speech_bubble_line_icon,
             text = (post.comments?.size ?: 0).toString(),
             onClick = onCommentClick
         )
 
-        // Mesaj İkonu
         ReelIconAction(
             iconId = R.drawable.messageicon,
             text = "Mesaj",
@@ -192,7 +178,6 @@ fun ReelActionColumn(
     }
 }
 
-// 🔥 TEKİL BUTON TASARIMI
 @Composable
 fun ReelIconAction(
     iconId: Int,

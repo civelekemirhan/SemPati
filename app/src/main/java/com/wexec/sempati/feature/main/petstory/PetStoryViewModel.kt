@@ -54,7 +54,6 @@ class PetStoryViewModel @Inject constructor(
             if (petInfoResponse is BaseResponse.Success) {
                 val petData = petInfoResponse.data
 
-                // Sahiplik Kontrolü
                 var isOwner = false
                 if (myPetsResponse is BaseResponse.Success) {
                     isOwner = myPetsResponse.data.any { it.id?.toInt() == petId }
@@ -75,7 +74,6 @@ class PetStoryViewModel @Inject constructor(
 
                 val allImages = posts.flatMap { it.mediaUrls ?: emptyList() }
 
-                // Resim Belirleme
                 val userProfileIcon = posts.firstOrNull()?.user?.profileIcon
                 val finalProfileImage = petData.profilePictureUrl ?: userProfileIcon
 
@@ -125,7 +123,6 @@ class PetStoryViewModel @Inject constructor(
 
             updateUiState(UiState.Loading)
 
-            // Resim yoksa boş part
             val imageToSend = intent.image ?: MultipartBody.Part.createFormData(
                 "image",
                 "",
@@ -135,8 +132,8 @@ class PetStoryViewModel @Inject constructor(
             val response = petRepository.updatePet(
                 petId = currentId,
                 name = intent.name,
-                genus = intent.genus, // Kedi/Köpek
-                breed = intent.breed, // Tekir/Golden
+                genus = intent.genus,
+                breed = intent.breed,
                 age = intent.age.toIntOrNull() ?: 0,
                 image = imageToSend,
                 isNeutered = intent.isNeutered

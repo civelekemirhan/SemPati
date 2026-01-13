@@ -26,6 +26,10 @@ fun ProfileDetailScreen(
     onPostClick: (Long?) -> Unit,
     onPetClick: (String) -> Unit,
     onBackClick: () -> Unit,
+    onNavigateToChat: (
+        recipientName: String,
+        recipientIcon: String
+    ) -> Unit,
     viewModel: ProfileDetailViewModel = hiltViewModel()
 ) {
     val uiDataState = viewModel.uiDataState.collectAsStateWithLifecycle()
@@ -66,6 +70,13 @@ fun ProfileDetailScreen(
                 onBackClick = onBackClick,
                 onLogoutClick = null,
                 onAddPetClick = null,
+                onQrClick = null,
+                onChatClick = {
+                    onNavigateToChat(
+                        uiDataState.value.userName,
+                        uiDataState.value.userAvatar
+                    )
+                },
                 modifier = Modifier.statusBarsPadding()
             )
         }

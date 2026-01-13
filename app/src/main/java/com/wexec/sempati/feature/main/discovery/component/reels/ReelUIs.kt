@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wexec.sempati.R
 
-// TV Logo/Başlık Bileşeni
 @Composable
 fun TvLogoOnly(text: String? = null) {
     Row(
@@ -52,7 +51,6 @@ fun TvLogoOnly(text: String? = null) {
     }
 }
 
-// Sağdaki Aksiyon İkonları Bileşeni
 @Composable
 fun ReelIconAction(icon: ImageVector, text: String, color: Color = Color.White) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -63,7 +61,7 @@ fun ReelIconAction(icon: ImageVector, text: String, color: Color = Color.White) 
             tint = color,
             modifier = Modifier
                 .size(28.dp)
-                .clickable { /* Tıklama aksiyonu buraya gelir */ }
+                .clickable { }
         )
 
         if (text.isNotEmpty()) {

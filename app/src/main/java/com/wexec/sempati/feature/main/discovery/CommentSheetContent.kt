@@ -3,6 +3,7 @@ package com.wexec.sempati.feature.main.discovery.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,14 +31,14 @@ import com.wexec.sempati.core.common.model.UserIcon
 @Composable
 fun CommentSheetContent(
     comments: List<CommentDto>,
-    currentUserId: Long, // EKLENDİ: Kimin yorumu olduğunu anlamak için
+    currentUserId: Long,
     onSendComment: (String) -> Unit,
-    onDeleteComment: (Long) -> Unit // EKLENDİ: Silme işlemi için callback
+    onDeleteComment: (Long) -> Unit,
+    onClickComment: (Long?) -> Unit
 ) {
     var commentText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
-    // Yeni yorum gelince listeyi en aşağı kaydır
     LaunchedEffect(comments.size) {
         if (comments.isNotEmpty()) {
             listState.animateScrollToItem(comments.lastIndex)
@@ -50,7 +51,6 @@ fun CommentSheetContent(
             .imePadding()
             .padding(bottom = 16.dp)
     ) {
-        // --- Başlık ---
         Text(
             text = "Yorumlar",
             style = MaterialTheme.typography.titleMedium,
@@ -62,7 +62,6 @@ fun CommentSheetContent(
 
         HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
 
-        // --- Yorum Listesi ---
         if (comments.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -89,7 +88,10 @@ fun CommentSheetContent(
                     CommentItem(
                         comment = comment,
                         currentUserId = currentUserId,
-                        onDeleteClick = { onDeleteComment(comment.id ?: -1L) }
+                        onDeleteClick = { onDeleteComment(comment.id ?: -1L) },
+                        onCommentClick = { id ->
+                            onClickComment(id)
+                        }
                     )
                 }
             }
@@ -97,7 +99,7 @@ fun CommentSheetContent(
 
         HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
 
-        // --- Input Alanı ---
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -158,20 +160,19 @@ fun CommentSheetContent(
 fun CommentItem(
     comment: CommentDto,
     currentUserId: Long,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    onCommentClick: (Long?) -> Unit
 ) {
     val iconSelector = UserIcon.entries
         .find { it.displayName == comment.user?.profileIcon }
         ?.iconResId ?: R.drawable.anonim
 
-    // Yorum sahibi ben miyim kontrolü
     val isMyComment = comment.user?.id == currentUserId
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
     ) {
-        // Profil Resmi
         Image(
             painter = painterResource(id = iconSelector),
             contentDescription = null,
@@ -179,13 +180,15 @@ fun CommentItem(
                 .size(36.dp)
                 .clip(CircleShape)
                 .border(0.5.dp, Color.LightGray, CircleShape)
+                .clickable { onCommentClick(comment.user?.id) }
         )
 
         Spacer(modifier = Modifier.width(10.dp))
 
-        // İsim ve Yorum Metni (Weight vererek kalan alanı kaplamasını sağlıyoruz)
         Column(
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onCommentClick(comment.user?.id) }
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -211,13 +214,12 @@ fun CommentItem(
             )
         }
 
-        // Çöp Kutusu İkonu (Sadece benim yorumumsa göster)
         if (isMyComment) {
             IconButton(
                 onClick = onDeleteClick,
                 modifier = Modifier
-                    .size(24.dp) // İkonun tıklama alanı boyutu
-                    .padding(top = 2.dp) // Biraz hizalama
+                    .size(24.dp)
+                    .padding(top = 2.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,

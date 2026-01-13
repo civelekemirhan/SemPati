@@ -30,18 +30,13 @@ class ChatRecentViewModel @Inject constructor(
 
     private fun initializeData() {
         viewModelScope.launch {
-            // 1. Kendi ID'mizi alalım
             val id = dataStoreManager.getUserId.firstOrNull()
             if (id != null) {
                 myUserId = id
                 Log.d("ChatRecentVM", "My User ID: $myUserId")
             }
 
-            // 2. API'den mevcut listeyi çekelim
             getChatRecent()
-
-            // 3. Socket üzerinden gelen canlı mesajları dinlemeye başlayalım
-            // (NOT: Bağlantıyı MainScreen/GlobalViewModel kuruyor)
             startCollectingMessages()
         }
     }
@@ -61,8 +56,6 @@ class ChatRecentViewModel @Inject constructor(
                     )
                 }
             }
-
-            // Engellenenler Yönetimi
             ChatRecentIntent.ShowBlockedUsers -> {
                 updateState { copy(isBlockedDialogVisible = true) }
                 fetchBlockedUsers()
@@ -90,7 +83,6 @@ class ChatRecentViewModel @Inject constructor(
     }
 
     private fun startCollectingMessages() {
-        // Eğer zaten dinliyorsak tekrar başlatma
         if (messageCollectionJob?.isActive == true) return
 
         messageCollectionJob = viewModelScope.launch {
@@ -107,29 +99,24 @@ class ChatRecentViewModel @Inject constructor(
     private fun handleIncomingMessage(message: ChatMessage) {
         val senderId = message.senderId ?: return
 
-        // State'i güncellemek için listeyi kopyalıyoruz (Immutable pattern)
         val updatedAllChats = uiDataState.value.allChats.toMutableList()
 
-        // Mesaj kime ait?
         val isMessageFromMe = (senderId == myUserId)
         val targetUserId = if (isMessageFromMe) message.recipientId else senderId
 
-        // Listede var mı?
         val index = updatedAllChats.indexOfFirst { it.userId == targetUserId }
 
         if (index != -1) {
-            // VARSA: Güncelle ve başa taşı
             val existingChat = updatedAllChats[index]
             val updatedChat = existingChat.copy(
                 lastMessage = if (message.type == "IMAGE") "📷 Fotoğraf" else if (message.type == "AUDIO") "🎤 Sesli Mesaj" else message.content,
                 timestamp = message.rawDate ?: existingChat.timestamp,
                 type = message.type ?: "TEXT",
-                unreadCount = existingChat.unreadCount // İstersen burada artırabilirsin
+                unreadCount = existingChat.unreadCount
             )
             updatedAllChats.removeAt(index)
             updatedAllChats.add(0, updatedChat)
         } else {
-            // YOKSA: Yeni oluştur ve başa ekle
             if (!isMessageFromMe && !message.senderName.isNullOrEmpty()) {
                 val newChat = ChatSummary(
                     userId = senderId,
@@ -142,13 +129,11 @@ class ChatRecentViewModel @Inject constructor(
                 )
                 updatedAllChats.add(0, newChat)
             } else {
-                // Veri eksikse garanti olsun diye API'den çek
                 getChatRecent()
                 return
             }
         }
 
-        // Filtreleme mantığı (Arama yapılıyorsa)
         val currentQuery = uiDataState.value.searchQuery
         val updatedVisibleList = if (currentQuery.isBlank()) {
             updatedAllChats
@@ -190,7 +175,7 @@ class ChatRecentViewModel @Inject constructor(
                 uiDataState.value.chatRecentList.filter { it.userId.toString() != chatId }
 
             updateState { copy(allChats = newAllChats, chatRecentList = newRecentList) }
-            repository.deleteFromChatRecent(chatId)
+            repository.deleteFromChatRecent("${myUserId}_${chatId}")
         }
     }
 
@@ -206,7 +191,6 @@ class ChatRecentViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
-        // DİKKAT: Sadece dinlemeyi durduruyoruz, Socket'i koparmıyoruz!
         messageCollectionJob?.cancel()
     }
 }
